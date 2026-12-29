@@ -3,8 +3,10 @@ import path from 'path';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-interface EnvConfig {
-  NODE_ENV: string;
+export type NodeEnv = 'development' | 'test' | 'production';
+
+export interface EnvConfig {
+  NODE_ENV: NodeEnv;
   PORT: number;
   MONGODB_URI: string;
   JWT_SECRET: string;
@@ -12,19 +14,79 @@ interface EnvConfig {
   CORS_ORIGIN: string;
 }
 
-const getEnvVar = (key: string, fallback?: string): string => {
-  const value = process.env[key] ?? fallback;
-  if (value === undefined) {
+const getRequiredEnvVar = (key: string): string => {
+  const value = process.env[key];
+  if (value === undefined || value.trim() === '') {
     throw new Error(`Missing required environment variable: ${key}`);
+  }
+  return value.trim();
+};
+
+const parseNodeEnv = (): NodeEnv => {
+  const raw = (process.env.NODE_ENV ?? 'development').trim();
+  if (raw !== 'development' && raw !== 'test' && raw !== 'production') {
+    throw new Error('NODE_ENV must be one of: development, test, production');
+  }
+  return raw;
+};
+
+const parsePort = (): number => {
+  const raw = (process.env.PORT ?? '5000').trim();
+  if (!/^\d+$/.test(raw)) {
+    throw new Error('PORT must be an integer between 1 and 65535');
+  }
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('PORT must be an integer between 1 and 65535');
+  }
+  return port;
+};
+
+const parseMongoUri = (): string => {
+  const uri = getRequiredEnvVar('MONGODB_URI');
+  if (!uri.startsWith('mongodb://') && !uri.startsWith('mongodb+srv://')) {
+    throw new Error('MONGODB_URI must start with mongodb:// or mongodb+srv://');
+  }
+  return uri;
+};
+
+const parseJwtSecret = (): string => {
+  const secret = getRequiredEnvVar('JWT_SECRET');
+  if (secret.length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters long');
+  }
+  if (/^(change[-_]?me|change-this|your[_-]|replace[-_]?with|secret$)/i.test(secret)) {
+    throw new Error('JWT_SECRET must not use a placeholder value');
+  }
+  return secret;
+};
+
+const parseJwtExpiresIn = (): string => {
+  const value = (process.env.JWT_EXPIRES_IN ?? '7d').trim();
+  if (!/^\d+(ms|s|m|h|d|w|y)$/.test(value)) {
+    throw new Error('JWT_EXPIRES_IN must be a valid duration (e.g. 7d, 12h, 30m)');
+  }
+  return value;
+};
+
+const parseCorsOrigin = (): string => {
+  const value = (process.env.CORS_ORIGIN ?? 'http://localhost:5173').trim().replace(/\/+$/, '');
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new Error('invalid protocol');
+    }
+  } catch {
+    throw new Error('CORS_ORIGIN must be a valid http(s) URL');
   }
   return value;
 };
 
 export const env: EnvConfig = {
-  NODE_ENV: getEnvVar('NODE_ENV', 'development'),
-  PORT: parseInt(getEnvVar('PORT', '5000'), 10),
-  MONGODB_URI: getEnvVar('MONGODB_URI'),
-  JWT_SECRET: getEnvVar('JWT_SECRET'),
-  JWT_EXPIRES_IN: getEnvVar('JWT_EXPIRES_IN', '7d'),
-  CORS_ORIGIN: getEnvVar('CORS_ORIGIN', 'http://localhost:5173'),
+  NODE_ENV: parseNodeEnv(),
+  PORT: parsePort(),
+  MONGODB_URI: parseMongoUri(),
+  JWT_SECRET: parseJwtSecret(),
+  JWT_EXPIRES_IN: parseJwtExpiresIn(),
+  CORS_ORIGIN: parseCorsOrigin(),
 };

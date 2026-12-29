@@ -1,2 +1,16 @@
-export { createLeadSchema, updateLeadSchema, leadQuerySchema, leadIdSchema } from './lead.validator';
-export { registerSchema, loginSchema } from './auth.validator';
+export {
+  createLeadSchema,
+  updateLeadSchema,
+  leadQuerySchema,
+  leadIdSchema,
+  type CreateLeadBody,
+  type UpdateLeadBody,
+  type LeadQueryParams,
+  type LeadIdParams,
+} from './lead.validator';
+export {
+  registerSchema,
+  loginSchema,
+  type RegisterBody,
+  type LoginBody,
+} from './auth.validator';

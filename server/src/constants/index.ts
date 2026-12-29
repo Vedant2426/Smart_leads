@@ -24,11 +24,21 @@ export const PAGINATION = {
   DEFAULT_PAGE: 1,
   DEFAULT_LIMIT: 10,
   MAX_LIMIT: 100,
+  MAX_EXPORT_ROWS: 10_000,
 } as const;
 
 export const SORT_ORDER = {
   LATEST: 'latest',
   OLDEST: 'oldest',
+} as const;
+
+export const PASSWORD = {
+  MIN_LENGTH: 8,
+  MAX_LENGTH: 72,
+} as const;
+
+export const SEARCH = {
+  MAX_LENGTH: 100,
 } as const;
 
 export type LeadStatus = (typeof LEAD_STATUS)[keyof typeof LEAD_STATUS];

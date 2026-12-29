@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { IUserDocument } from '../interfaces';
-import { USER_ROLES } from '../constants';
+import { USER_ROLES, PASSWORD } from '../constants';
 
 const userSchema = new Schema<IUserDocument>(
   {
@@ -22,7 +22,8 @@ const userSchema = new Schema<IUserDocument>(
     password: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: [6, 'Password must be at least 6 characters'],
+      minlength: [PASSWORD.MIN_LENGTH, `Password must be at least ${PASSWORD.MIN_LENGTH} characters`],
+      maxlength: [PASSWORD.MAX_LENGTH, `Password cannot exceed ${PASSWORD.MAX_LENGTH} characters`],
       select: false,
     },
     role: {

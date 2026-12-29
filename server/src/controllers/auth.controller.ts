@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { AuthService } from '../services';
-import { User } from '../models';
-import { asyncHandler, sendSuccess, NotFoundError } from '../utils';
+import { asyncHandler, sendSuccess } from '../utils';
 
 export class AuthController {
   static register = asyncHandler(async (req: Request, res: Response): Promise<void> => {
@@ -16,18 +15,12 @@ export class AuthController {
   });
 
   static getProfile = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    const user = await User.findById(req.user!.id).select('-password');
-    if (!user) {
-      throw new NotFoundError('User');
-    }
-    sendSuccess(res, {
-      user: {
-        id: user._id.toString(),
-        name: user.name,
-        email: user.email,
-        role: user.role,
+    sendSuccess(
+      res,
+      {
+        user: req.user!,
       },
-    }, 'Profile retrieved successfully');
+      'Profile retrieved successfully'
+    );
   });
 }
-

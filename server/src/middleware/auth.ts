@@ -1,33 +1,48 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services';
-import { UnauthorizedError, ForbiddenError } from '../utils';
-import { IUserPayload } from '../interfaces';
+import { asyncHandler, UnauthorizedError, ForbiddenError } from '../utils';
+import { IAuthenticatedUser } from '../interfaces';
 import { UserRole } from '../constants';
 
 // Extend Express Request
 declare global {
   namespace Express {
     interface Request {
-      user?: IUserPayload;
+      user?: IAuthenticatedUser;
     }
   }
 }
 
-export const authenticate = (req: Request, _res: Response, next: NextFunction): void => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith('Bearer ')) {
-    throw new UnauthorizedError('No token provided');
-  }
+export const authenticate = asyncHandler(
+  async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader?.startsWith('Bearer ')) {
+      throw new UnauthorizedError('No token provided');
+    }
 
-  const token = authHeader.split(' ')[1];
-  try {
-    const decoded = AuthService.verifyToken(token);
-    req.user = decoded;
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (!token) {
+      throw new UnauthorizedError('No token provided');
+    }
+
+    let userId: string;
+    try {
+      userId = AuthService.verifyToken(token).id;
+    } catch {
+      throw new UnauthorizedError('Invalid or expired token');
+    }
+
+    // Always resolve the user and role from the database so deleted users are rejected
+    // and role changes take effect immediately rather than trusting stale token claims.
+    const user = await AuthService.findAuthenticatedUser(userId);
+    if (!user) {
+      throw new UnauthorizedError('Invalid or expired token');
+    }
+
+    req.user = user;
     next();
-  } catch {
-    throw new UnauthorizedError('Invalid or expired token');
   }
-};
+);
 
 export const authorize = (...roles: UserRole[]) => {
   return (req: Request, _res: Response, next: NextFunction): void => {

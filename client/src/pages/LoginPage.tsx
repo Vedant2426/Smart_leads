@@ -11,18 +11,13 @@ import { extractErrorMessage } from '../utils/errorUtils';
 import type { LoginCredentials } from '../types';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, setAuth } = useAuthStore();
-
-  // Redirect if already authenticated
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
 
   const {
     register,
@@ -43,6 +38,11 @@ export const LoginPage: React.FC = () => {
       toast.error(extractErrorMessage(error, 'Invalid credentials'));
     },
   });
+
+  // Redirect if already authenticated
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-screen flex" style={{ background: 'var(--surface-2)' }}>

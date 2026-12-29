@@ -18,6 +18,13 @@ export interface IUserPayload {
   role: UserRole;
 }
 
+export interface IAuthenticatedUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
 export interface ILoginRequest {
   email: string;
   password: string;
@@ -27,7 +34,6 @@ export interface IRegisterRequest {
   name: string;
   email: string;
   password: string;
-  role?: UserRole;
 }
 
 export interface IAuthResponse {

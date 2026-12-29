@@ -19,7 +19,6 @@ export interface RegisterCredentials {
   name: string;
   email: string;
   password: string;
-  role: 'admin' | 'sales';
 }
 
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'won' | 'lost';

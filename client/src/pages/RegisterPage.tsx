@@ -4,27 +4,35 @@ import { z } from 'zod';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Mail, Lock, User, Shield, Zap, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, Zap, ArrowRight } from 'lucide-react';
 import { authService } from '../services/authService';
 import { useAuthStore } from '../store/authStore';
 import { extractErrorMessage } from '../utils/errorUtils';
 import type { RegisterCredentials } from '../types';
 
 const registerSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  role: z.enum(['admin', 'sales']),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters')
+    .max(100, 'Name must be at most 100 characters'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254, 'Email address is too long')
+    .email('Invalid email address'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(72, 'Password must be at most 72 characters')
+    .regex(/[A-Za-z]/, 'Password must include at least one letter')
+    .regex(/[0-9]/, 'Password must include at least one number'),
 });
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated, setAuth } = useAuthStore();
-
-  // Redirect if already authenticated
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
-  }
 
   const {
     register,
@@ -32,7 +40,6 @@ export const RegisterPage: React.FC = () => {
     formState: { errors },
   } = useForm<RegisterCredentials>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { role: 'sales' },
   });
 
   const registerMutation = useMutation({
@@ -46,6 +53,11 @@ export const RegisterPage: React.FC = () => {
       toast.error(extractErrorMessage(error, 'Registration failed'));
     },
   });
+
+  // Redirect if already authenticated
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div className="min-h-screen flex" style={{ background: 'var(--surface-2)' }}>
@@ -213,7 +225,7 @@ export const RegisterPage: React.FC = () => {
                     type="password"
                     {...register('password')}
                     className="input pl-9"
-                    placeholder="Min. 6 characters"
+                    placeholder="Min. 8 chars with letter & number"
                   />
                 </div>
                 {errors.password && (
@@ -221,30 +233,6 @@ export const RegisterPage: React.FC = () => {
                     {errors.password.message}
                   </p>
                 )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="reg-role"
-                  className="block text-sm font-medium mb-1.5"
-                  style={{ color: 'var(--text-2)' }}
-                >
-                  Role
-                </label>
-                <div className="relative">
-                  <Shield
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-                    style={{ color: 'var(--text-3)' }}
-                  />
-                  <select
-                    id="reg-role"
-                    {...register('role')}
-                    className="input pl-9 appearance-none"
-                  >
-                    <option value="sales">Sales Rep</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                </div>
               </div>
 
               <button

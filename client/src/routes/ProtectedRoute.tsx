@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { LoadingState } from '../components/shared/LoadingState';
@@ -13,8 +14,18 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 }) => {
   const { isAuthenticated, user } = useAuthStore();
 
-  // Zustand persist rehydrates asynchronously — wait for it
-  const hasHydrated = useAuthStore.persist.hasHydrated();
+  // Zustand persist rehydrates asynchronously — track hydration reactively.
+  const [hasHydrated, setHasHydrated] = useState(() => useAuthStore.persist.hasHydrated());
+
+  useEffect(() => {
+    setHasHydrated(useAuthStore.persist.hasHydrated());
+    const unsubscribe = useAuthStore.persist.onFinishHydration(() => {
+      setHasHydrated(true);
+    });
+    return () => {
+      unsubscribe();
+    };
+  }, []);
 
   if (!hasHydrated) {
     return <LoadingState message="Restoring session…" />;

@@ -1,5 +1,12 @@
 import api from './api';
-import type { Lead, LeadCreateRequest, LeadUpdateRequest, LeadQuery, PaginatedResponse } from '../types';
+import type {
+  ApiResponse,
+  Lead,
+  LeadCreateRequest,
+  LeadUpdateRequest,
+  LeadQuery,
+  PaginatedResponse,
+} from '../types';
 
 export const leadService = {
   async getAll(query?: LeadQuery): Promise<PaginatedResponse<Lead>> {
@@ -16,18 +23,18 @@ export const leadService = {
   },
 
   async getById(id: string): Promise<Lead> {
-    const response = await api.get<Lead>(`/leads/${id}`);
-    return response.data;
+    const response = await api.get<ApiResponse<Lead>>(`/leads/${id}`);
+    return response.data.data;
   },
 
   async create(data: LeadCreateRequest): Promise<Lead> {
-    const response = await api.post<Lead>('/leads', data);
-    return response.data;
+    const response = await api.post<ApiResponse<Lead>>('/leads', data);
+    return response.data.data;
   },
 
   async update(id: string, data: LeadUpdateRequest): Promise<Lead> {
-    const response = await api.put<Lead>(`/leads/${id}`, data);
-    return response.data;
+    const response = await api.put<ApiResponse<Lead>>(`/leads/${id}`, data);
+    return response.data.data;
   },
 
   async delete(id: string): Promise<void> {

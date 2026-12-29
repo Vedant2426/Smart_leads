@@ -28,6 +28,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
           />
           <input
             type="text"
+            maxLength={100}
             placeholder="Search by name or email…"
             value={query.search ?? ''}
             onChange={(e) =>
