@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import mongoose, { Types } from 'mongoose';
 import { User, Workspace } from '../models';
 import { env } from '../config/env';
-import { USER_ROLES, UserRole } from '../constants';
+import { MEMBERSHIP_STATUS, USER_ROLES, UserRole } from '../constants';
 import {
   IAuthContext,
   IUserPayload,
@@ -12,6 +12,7 @@ import {
   IWorkspaceSummary,
 } from '../interfaces';
 import { ConflictError, UnauthorizedError } from '../utils';
+import { cleanupAbandonedIncompleteRegistrations } from './invitationCleanup';
 
 const isDuplicateKeyError = (error: unknown): boolean => {
   if (typeof error !== 'object' || error === null) return false;
@@ -75,8 +76,10 @@ export class AuthService {
       return null;
     }
 
-    const user = await User.findById(id).select('_id name email role workspaceId');
-    if (!user) {
+    const user = await User.findById(id).select(
+      '_id name email role workspaceId membershipStatus'
+    );
+    if (!user || user.membershipStatus === MEMBERSHIP_STATUS.PENDING) {
       return null;
     }
 
@@ -99,6 +102,8 @@ export class AuthService {
 
   static async registerWorkspace(data: IRegisterWorkspaceRequest): Promise<IAuthResponse> {
     const email = AuthService.normalizeEmail(data.email);
+
+    await cleanupAbandonedIncompleteRegistrations(email, new Date());
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
@@ -125,6 +130,8 @@ export class AuthService {
         email,
         password: data.password,
         role: USER_ROLES.ADMIN,
+        membershipStatus: MEMBERSHIP_STATUS.ACTIVE,
+        pendingInvitationId: null,
       });
       userCreated = true;
 
@@ -173,7 +180,7 @@ export class AuthService {
     }
 
     const isMatch = await user.comparePassword(data.password);
-    if (!isMatch) {
+    if (!isMatch || user.membershipStatus === MEMBERSHIP_STATUS.PENDING) {
       throw new UnauthorizedError('Invalid email or password');
     }
 

@@ -25,6 +25,7 @@ export function buildChildServerEnv(
     JWT_SECRET: TEST_JWT_SECRET,
     JWT_EXPIRES_IN: '1h',
     CORS_ORIGIN: 'http://localhost:5173',
+    FRONTEND_URL: 'http://localhost:5173',
     ...overrides,
   };
 }

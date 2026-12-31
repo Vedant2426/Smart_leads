@@ -13,6 +13,7 @@ const ENV_KEYS = [
   'JWT_SECRET',
   'JWT_EXPIRES_IN',
   'CORS_ORIGIN',
+  'FRONTEND_URL',
 ] as const;
 
 type EnvKey = (typeof ENV_KEYS)[number];
@@ -24,6 +25,7 @@ const VALID_ENV: Record<EnvKey, string> = {
   JWT_SECRET: 'synthetic-test-jwt-secret-0123456789abcdef0123456789',
   JWT_EXPIRES_IN: '1h',
   CORS_ORIGIN: 'http://localhost:5173',
+  FRONTEND_URL: 'http://localhost:5173',
 };
 
 let originalEnv: Record<EnvKey, string | undefined>;
@@ -60,11 +62,16 @@ afterEach(() => {
 
 describe('environment validation', () => {
   it('loads valid configuration and parses the port', async () => {
-    const { env } = await loadEnv({ PORT: '5100', CORS_ORIGIN: 'http://localhost:5173/' });
+    const { env } = await loadEnv({
+      PORT: '5100',
+      CORS_ORIGIN: 'http://localhost:5173/',
+      FRONTEND_URL: 'https://app.example.test/',
+    });
 
     expect(env.NODE_ENV).toBe('test');
     expect(env.PORT).toBe(5100);
     expect(env.CORS_ORIGIN).toBe('http://localhost:5173');
+    expect(env.FRONTEND_URL).toBe('https://app.example.test');
     expect(env.JWT_EXPIRES_IN).toBe('1h');
   });
 
@@ -80,6 +87,21 @@ describe('environment validation', () => {
     ],
     ['invalid JWT_EXPIRES_IN', { JWT_EXPIRES_IN: 'forever' }, 'JWT_EXPIRES_IN must be a valid duration'],
     ['invalid CORS_ORIGIN', { CORS_ORIGIN: 'not-a-url' }, 'CORS_ORIGIN must be a valid http(s) URL'],
+    [
+      'missing FRONTEND_URL',
+      { FRONTEND_URL: undefined },
+      'Missing required environment variable: FRONTEND_URL',
+    ],
+    [
+      'invalid FRONTEND_URL',
+      { FRONTEND_URL: 'javascript:alert(1)' },
+      'FRONTEND_URL must be a valid http(s) URL',
+    ],
+    [
+      'FRONTEND_URL with credentials',
+      { FRONTEND_URL: 'https://user:pass@app.example.test' },
+      'FRONTEND_URL must be a valid http(s) URL',
+    ],
   ])('rejects %s', async (_label, overrides, expectedMessage) => {
     await expect(loadEnv(overrides)).rejects.toThrow(expectedMessage);
   });

@@ -14,3 +14,13 @@ export {
   type RegisterWorkspaceBody,
   type LoginBody,
 } from './auth.validator';
+export {
+  createInvitationSchema,
+  invitationIdSchema,
+  validateInvitationSchema,
+  acceptInvitationSchema,
+  type CreateInvitationBody,
+  type InvitationIdParams,
+  type ValidateInvitationBody,
+  type AcceptInvitationBody,
+} from './invitation.validator';

@@ -8,6 +8,21 @@ export {
   IRegisterWorkspaceRequest,
   IAuthResponse,
 } from './user.interface';
-export { IWorkspace, IWorkspaceDocument, IWorkspaceSummary } from './workspace.interface';
+export {
+  IWorkspace,
+  IWorkspaceDocument,
+  IWorkspaceSummary,
+  IWorkspaceMember,
+} from './workspace.interface';
+export {
+  IInvitation,
+  IInvitationDocument,
+  IInvitationSummary,
+  IInvitationValidation,
+  ICreateInvitationRequest,
+  IValidateInvitationRequest,
+  IAcceptInvitationRequest,
+  InvitationStatus,
+} from './invitation.interface';
 export { ILead, ILeadDocument, ILeadQuery, ILeadCreateRequest, ILeadUpdateRequest } from './lead.interface';
 export { ApiResponse, PaginatedResponse, PaginationMeta } from './response.interface';

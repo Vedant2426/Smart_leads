@@ -113,4 +113,20 @@ describe('log redaction', () => {
     expect(formatted).toContain('Authorization: Bearer [REDACTED]');
     expect(formatted).not.toContain('synthetic-error-token');
   });
+
+  it('redacts invitation links, query tokens and JSON token fields', () => {
+    const rawToken = 'a'.repeat(64);
+    const input = [
+      `Invitation link: http://localhost:5173/accept-invitation?token=${rawToken}&mode=accept`,
+      `{"token":"${rawToken}"}`,
+      `invitationToken=${rawToken}`,
+    ].join(' ');
+
+    const redacted = redactSensitiveText(input);
+
+    expect(redacted).toContain('token=[REDACTED]');
+    expect(redacted).toContain('"token":"[REDACTED]"');
+    expect(redacted).toContain('invitationToken=[REDACTED]');
+    expect(redacted).not.toContain(rawToken);
+  });
 });

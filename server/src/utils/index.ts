@@ -7,3 +7,4 @@ export {
   withLeadAccessScope,
   buildLeadResourceFilter,
 } from './access';
+export { generateInvitationToken, hashInvitationToken } from './invitationToken';

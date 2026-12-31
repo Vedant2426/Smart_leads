@@ -8,7 +8,7 @@ import {
   ILeadUpdateRequest,
   PaginationMeta,
 } from '../interfaces';
-import { PAGINATION, SEARCH, SORT_ORDER, USER_ROLES } from '../constants';
+import { MEMBERSHIP_STATUS, PAGINATION, SEARCH, SORT_ORDER, USER_ROLES } from '../constants';
 import {
   BadRequestError,
   NotFoundError,
@@ -63,6 +63,7 @@ export class LeadService {
     const assignee = await User.findOne({
       _id: assigneeId,
       workspaceId: new Types.ObjectId(actor.workspaceId),
+      membershipStatus: { $ne: MEMBERSHIP_STATUS.PENDING },
     }).select('_id');
 
     if (!assignee) {

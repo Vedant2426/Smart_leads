@@ -12,6 +12,7 @@ export interface EnvConfig {
   JWT_SECRET: string;
   JWT_EXPIRES_IN: string;
   CORS_ORIGIN: string;
+  FRONTEND_URL: string;
 }
 
 const getRequiredEnvVar = (key: string): string => {
@@ -82,6 +83,25 @@ const parseCorsOrigin = (): string => {
   return value;
 };
 
+const parseFrontendUrl = (): string => {
+  const value = getRequiredEnvVar('FRONTEND_URL').replace(/\/+$/, '');
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new Error('invalid protocol');
+    }
+    if (parsed.username || parsed.password) {
+      throw new Error('invalid credentials');
+    }
+    if (parsed.search || parsed.hash) {
+      throw new Error('invalid query or fragment');
+    }
+  } catch {
+    throw new Error('FRONTEND_URL must be a valid http(s) URL');
+  }
+  return value;
+};
+
 export const env: EnvConfig = {
   NODE_ENV: parseNodeEnv(),
   PORT: parsePort(),
@@ -89,4 +109,5 @@ export const env: EnvConfig = {
   JWT_SECRET: parseJwtSecret(),
   JWT_EXPIRES_IN: parseJwtExpiresIn(),
   CORS_ORIGIN: parseCorsOrigin(),
+  FRONTEND_URL: parseFrontendUrl(),
 };

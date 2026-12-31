@@ -1,10 +1,11 @@
 import { rateLimit } from 'express-rate-limit';
 import { StatusCodes } from 'http-status-codes';
 
-const createAuthRateLimiter = (options: {
+const createRateLimiter = (options: {
   windowMs: number;
   limit: number;
   skipSuccessfulRequests?: boolean;
+  message: string;
 }) =>
   rateLimit({
     windowMs: options.windowMs,
@@ -15,19 +16,36 @@ const createAuthRateLimiter = (options: {
     handler: (_req, res) => {
       res.status(StatusCodes.TOO_MANY_REQUESTS).json({
         success: false,
-        message: 'Too many authentication attempts. Please try again later.',
+        message: options.message,
         data: null,
       });
     },
   });
 
-export const loginRateLimiter = createAuthRateLimiter({
+const authRateLimitMessage = 'Too many authentication attempts. Please try again later.';
+
+export const loginRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
+  message: authRateLimitMessage,
 });
 
-export const registerRateLimiter = createAuthRateLimiter({
+export const registerRateLimiter = createRateLimiter({
   windowMs: 60 * 60 * 1000,
   limit: 10,
+  message: authRateLimitMessage,
+});
+
+export const invitationValidateRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  skipSuccessfulRequests: true,
+  message: 'Too many invitation validation attempts. Please try again later.',
+});
+
+export const invitationAcceptRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  message: 'Too many invitation attempts. Please try again later.',
 });

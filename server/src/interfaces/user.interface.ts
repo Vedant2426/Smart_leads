@@ -1,5 +1,5 @@
 import { Document, Types } from 'mongoose';
-import { UserRole } from '../constants';
+import { MembershipStatus, UserRole } from '../constants';
 import { IWorkspaceSummary } from './workspace.interface';
 
 export interface IUser {
@@ -8,6 +8,10 @@ export interface IUser {
   email: string;
   password: string;
   role: UserRole;
+  membershipStatus: MembershipStatus;
+  pendingInvitationId: Types.ObjectId | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface IUserDocument extends IUser, Document {

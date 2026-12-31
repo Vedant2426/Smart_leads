@@ -15,3 +15,11 @@ export interface IWorkspaceSummary {
   id: string;
   name: string;
 }
+
+export interface IWorkspaceMember {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'sales';
+  joinedAt: Date;
+}

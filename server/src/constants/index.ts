@@ -20,9 +20,19 @@ export const USER_ROLES = {
   SALES: 'sales',
 } as const;
 
+export const MEMBERSHIP_STATUS = {
+  PENDING: 'pending',
+  ACTIVE: 'active',
+} as const;
+
 export const WORKSPACE_NAME = {
   MIN_LENGTH: 2,
   MAX_LENGTH: 100,
+} as const;
+
+export const INVITATION = {
+  EXPIRY_HOURS: 48,
+  TOKEN_BYTES: 32,
 } as const;
 
 export const PAGINATION = {
@@ -49,4 +59,5 @@ export const SEARCH = {
 export type LeadStatus = (typeof LEAD_STATUS)[keyof typeof LEAD_STATUS];
 export type LeadSource = (typeof LEAD_SOURCE)[keyof typeof LEAD_SOURCE];
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
+export type MembershipStatus = (typeof MEMBERSHIP_STATUS)[keyof typeof MEMBERSHIP_STATUS];
 export type SortOrder = (typeof SORT_ORDER)[keyof typeof SORT_ORDER];

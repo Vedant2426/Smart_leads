@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { IUserDocument } from '../interfaces';
-import { USER_ROLES, PASSWORD } from '../constants';
+import { MEMBERSHIP_STATUS, USER_ROLES, PASSWORD } from '../constants';
 
 const userSchema = new Schema<IUserDocument>(
   {
@@ -38,12 +38,25 @@ const userSchema = new Schema<IUserDocument>(
       required: true,
       default: USER_ROLES.SALES,
     },
+    membershipStatus: {
+      type: String,
+      enum: Object.values(MEMBERSHIP_STATUS),
+      required: true,
+      default: MEMBERSHIP_STATUS.ACTIVE,
+    },
+    pendingInvitationId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Invitation',
+      default: null,
+    },
   },
   {
     timestamps: true,
     toJSON: {
       transform(_doc, ret: Record<string, unknown>) {
         ret['password'] = undefined;
+        ret['membershipStatus'] = undefined;
+        ret['pendingInvitationId'] = undefined;
         ret['__v'] = undefined;
         return ret;
       },
