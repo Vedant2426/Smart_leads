@@ -1,4 +1,4 @@
-import { FilterQuery, SortOrder as MongoSortOrder } from 'mongoose';
+import { QueryFilter, SortOrder as MongoSortOrder } from 'mongoose';
 import { Lead } from '../models';
 import { ILeadDocument, ILeadQuery, ILeadCreateRequest, ILeadUpdateRequest, PaginationMeta } from '../interfaces';
 import { PAGINATION, SEARCH, SORT_ORDER } from '../constants';
@@ -12,8 +12,8 @@ interface LeadListResult {
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class LeadService {
-  static buildFilterQuery(query: ILeadQuery): FilterQuery<ILeadDocument> {
-    const filter: FilterQuery<ILeadDocument> = {};
+  static buildFilterQuery(query: ILeadQuery): QueryFilter<ILeadDocument> {
+    const filter: QueryFilter<ILeadDocument> = {};
 
     if (query.status) {
       filter.status = query.status;
@@ -108,7 +108,7 @@ export class LeadService {
       id,
       { $set: allowedUpdates },
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       }
     );
