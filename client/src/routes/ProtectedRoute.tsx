@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { Fragment, useSyncExternalStore } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { LoadingState } from '../components/shared/LoadingState';
@@ -40,5 +40,5 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <Navigate to="/dashboard" replace />;
   }
 
-  return <>{children}</>;
+  return <Fragment key={`${user.workspaceId}:${user.id}:${user.role}`}>{children}</Fragment>;
 };

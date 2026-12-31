@@ -30,3 +30,13 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+// A session change in another tab owns this tab's cached workspace data, too.
+window.addEventListener('storage', event => {
+  if (event.storageArea !== localStorage || (event.key !== null && event.key !== 'auth-storage')) return;
+  if (localStorage.getItem('auth-storage')) {
+    void useAuthStore.persist.rehydrate();
+  } else if (useAuthStore.getState().isAuthenticated) {
+    useAuthStore.getState().logout();
+  }
+});

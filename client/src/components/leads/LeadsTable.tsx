@@ -1,4 +1,6 @@
 import { useState, useCallback } from 'react';
+import { useMembers } from '../../hooks/useMembers';
+import { useAuthStore } from '../../store/authStore';
 import { Plus } from 'lucide-react';
 import type { Lead } from '../../types';
 import { useLeads, useLeadMutations, useLeadExport } from '../../hooks/useLeads';
@@ -17,11 +19,14 @@ const TABLE_COLUMNS = [
   { label: 'Email', className: 'hidden sm:table-cell' },
   { label: 'Status' },
   { label: 'Source', className: 'hidden md:table-cell' },
+  { label: 'Assigned to' },
   { label: 'Created', className: 'hidden lg:table-cell' },
   { label: 'Actions', className: 'text-right' },
 ];
 
 export const LeadsTable: React.FC = () => {
+  const user = useAuthStore(state => state.user);
+  const members = useMembers();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -75,6 +80,7 @@ export const LeadsTable: React.FC = () => {
 
       <LeadsFilters query={query} onQueryChange={setQuery} />
 
+      {members.isError && <p role="alert">Member names and assignment choices are unavailable. <button onClick={() => members.refetch()}>Retry members</button></p>}
       <div className="card overflow-hidden">
         {isLoading ? (
           <LoadingState message="Loading leads…" />
@@ -104,6 +110,7 @@ export const LeadsTable: React.FC = () => {
                   <LeadRow
                     key={lead._id}
                     lead={lead}
+                    assignee={lead.assignedTo === user?.id ? user?.name : members.data?.find(member => member.id === lead.assignedTo)?.name ?? lead.assignedTo}
                     isLast={idx === leads.length - 1}
                     canEdit={canEditLeads}
                     canDelete={canDeleteLeads}
@@ -123,10 +130,12 @@ export const LeadsTable: React.FC = () => {
 
       {/* Modals */}
       <CreateLeadModal
+        members={user?.role === 'admin' ? members.data : undefined}
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
       />
       <EditLeadModal
+        members={user?.role === 'admin' ? members.data : undefined}
         isOpen={isEditModalOpen}
         onClose={closeEditModal}
         lead={selectedLead}

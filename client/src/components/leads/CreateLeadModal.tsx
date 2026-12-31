@@ -3,9 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, User, Mail, Tag, Globe } from 'lucide-react';
 import { useLeadMutations } from '../../hooks/useLeads';
-import type { LeadCreateRequest } from '../../types';
+import type { Member, LeadCreateRequest } from '../../types';
 
 const createLeadSchema = z.object({
+  assignedTo: z.string().optional(),
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
   status: z.enum(['new', 'contacted', 'qualified', 'won', 'lost']).optional(),
@@ -13,11 +14,12 @@ const createLeadSchema = z.object({
 });
 
 interface CreateLeadModalProps {
+  members?: Member[];
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const CreateLeadModal: React.FC<CreateLeadModalProps> = ({ isOpen, onClose }) => {
+export const CreateLeadModal: React.FC<CreateLeadModalProps> = ({ members, isOpen, onClose }) => {
   const { createLead, isCreating } = useLeadMutations();
 
   const {
@@ -195,6 +197,13 @@ export const CreateLeadModal: React.FC<CreateLeadModalProps> = ({ isOpen, onClos
               )}
             </div>
           </div>
+
+          {members && <label className="block text-sm font-medium">Assigned to
+            <select className="input mt-1" {...register('assignedTo', { setValueAs: value => value || undefined })}>
+              <option value="">Myself (default)</option>
+              {members.map(member => <option key={member.id} value={member.id}>{member.name} ({member.email})</option>)}
+            </select>
+          </label>}
 
           <div className="flex gap-3 pt-2">
             <button

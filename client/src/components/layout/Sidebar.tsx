@@ -107,7 +107,8 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 Admin
               </p>
               <Link
-                to="/dashboard"
+                to="/team"
+                aria-current={location.pathname === '/team' ? 'page' : undefined}
                 onClick={onClose}
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-slate-200 transition-all"
               >
@@ -115,7 +116,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                   style={{ width: '1.125rem', height: '1.125rem' }}
                   className="shrink-0"
                 />
-                Manage Users
+                Team
               </Link>
             </div>
           )}

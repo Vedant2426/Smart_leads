@@ -46,6 +46,7 @@ export interface Lead {
 }
 
 export interface LeadCreateRequest {
+  assignedTo?: string;
   name: string;
   email: string;
   status?: LeadStatus;
@@ -53,6 +54,7 @@ export interface LeadCreateRequest {
 }
 
 export interface LeadUpdateRequest {
+  assignedTo?: string;
   name?: string;
   email?: string;
   status?: LeadStatus;
@@ -85,4 +87,25 @@ export interface ApiResponse<T> {
   success: boolean;
   data: T;
   message: string;
+}
+
+export interface Member extends Omit<User, 'workspaceId'> {
+  joinedAt: string;
+}
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: User['role'];
+  status: 'pending' | 'activation_pending' | 'accepted' | 'expired' | 'revoked';
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  acceptedAt: string | null;
+}
+
+export interface InvitationDetails {
+  email: string;
+  workspaceName: string;
+  expiresAt: string;
 }

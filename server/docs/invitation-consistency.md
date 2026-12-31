@@ -128,5 +128,13 @@ limits `429` (`60/15 min` validation with successful requests skipped; `10/hour`
   cancellation directly deletes only pending users linked to the cancelled invitation.
 - A completed invitation remains in the workspace/email unique slot. Deleting an active user and
   reinviting the same email would require clearing/retiring that invitation.
-- Invitation delivery remains admin-copied links; there is no email service, background expiry job,
-  or frontend `/accept-invitation` page yet (deferred to Phase 4B.2).
+- Invitation delivery uses admin-copied links. The Team page reissues by creating a new invitation;
+  an interrupted invitation must be cancelled first. There is no email service or background expiry job.
+- Public validation returns the same fields for fresh and interrupted onboarding. The acceptance
+  page offers the same form for both and explains the original-password requirement. It removes
+  the query from browser history; refreshing requires reopening the original link. The initial
+  request still reaches the frontend host. The included Nginx configuration skips access logging
+  for this route; external hosting and proxies must also omit invitation query strings.
+- Team and member lists are admin-only. Lead creation and updates accept `assignedTo`, but list
+  and export queries do not support an assignee filter. Filtering only one client-side page would
+  give incorrect totals, so the dashboard does not offer that filter.

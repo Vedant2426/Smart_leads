@@ -1,3 +1,4 @@
+import { useAuthStore } from '../store/authStore';
 import { useCallback, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -9,7 +10,7 @@ import type { LeadQuery, LeadUpdateRequest } from '../types';
 /** Centralized query key factory for leads */
 export const leadKeys = {
   all: ['leads'] as const,
-  list: (query: LeadQuery) => ['leads', query] as const,
+  list: (workspaceId: string | undefined, userId: string | undefined, query: LeadQuery) => ['leads', workspaceId, userId, query] as const,
 };
 
 /** Hook for fetching paginated leads with debounced filtering */
@@ -22,11 +23,13 @@ export const useLeads = (initialQuery?: Partial<LeadQuery>) => {
 
   const debouncedQuery = useDebounce(query, 300);
 
+  const user = useAuthStore((state) => state.user);
   const result = useQuery({
-    queryKey: leadKeys.list(debouncedQuery),
+    queryKey: leadKeys.list(user?.workspaceId, user?.id, debouncedQuery),
     queryFn: () => leadService.getAll(debouncedQuery),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
+    placeholderData: (prev, previous) => previous?.queryKey[1] === user?.workspaceId &&
+      previous?.queryKey[2] === user?.id ? prev : undefined,
   });
 
   const setPage = useCallback(

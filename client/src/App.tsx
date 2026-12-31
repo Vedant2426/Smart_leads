@@ -1,28 +1,19 @@
 import React, { Suspense } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoadingState } from './components/shared/LoadingState';
 
+import { queryClient } from './queryClient';
+
+const TeamPage = React.lazy(() => import('./pages/TeamPage'));
+const AcceptInvitationPage = React.lazy(() => import('./pages/AcceptInvitationPage'));
+
 // Lazy load pages for code splitting
 const LoginPage = React.lazy(() => import('./pages/LoginPage'));
 const RegisterPage = React.lazy(() => import('./pages/RegisterPage'));
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: 1,
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
-    },
-    mutations: {
-      retry: 0,
-    },
-  },
-});
 
 function App() {
   return (
@@ -30,6 +21,8 @@ function App() {
       <BrowserRouter>
         <Suspense fallback={<LoadingState message="Loading…" />}>
           <Routes>
+            <Route path="/team" element={<ProtectedRoute allowedRoles={['admin']}><TeamPage /></ProtectedRoute>} />
+            <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route

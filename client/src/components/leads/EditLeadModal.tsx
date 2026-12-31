@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { useEffect } from 'react';
 import { X, User, Mail, Tag, Globe } from 'lucide-react';
 import { useLeadMutations } from '../../hooks/useLeads';
-import type { Lead, LeadUpdateRequest } from '../../types';
+import type { Member, Lead, LeadUpdateRequest } from '../../types';
 
 const editLeadSchema = z.object({
+  assignedTo: z.string().optional(),
   name: z.string().min(2, 'Name must be at least 2 characters').optional(),
   email: z.string().email('Invalid email address').optional(),
   status: z.enum(['new', 'contacted', 'qualified', 'won', 'lost']).optional(),
@@ -14,12 +15,13 @@ const editLeadSchema = z.object({
 });
 
 interface EditLeadModalProps {
+  members?: Member[];
   isOpen: boolean;
   onClose: () => void;
   lead: Lead | null;
 }
 
-export const EditLeadModal: React.FC<EditLeadModalProps> = ({ isOpen, onClose, lead }) => {
+export const EditLeadModal: React.FC<EditLeadModalProps> = ({ members, isOpen, onClose, lead }) => {
   const { updateLead, isUpdating } = useLeadMutations();
 
   const {
@@ -191,6 +193,13 @@ export const EditLeadModal: React.FC<EditLeadModalProps> = ({ isOpen, onClose, l
               </div>
             </div>
           </div>
+
+          {members && <label className="block text-sm font-medium">Assigned to
+            <select className="input mt-1" {...register('assignedTo', { setValueAs: value => value || undefined })}>
+              <option value="">Keep current assignment</option>
+              {members.map(member => <option key={member.id} value={member.id}>{member.name} ({member.email})</option>)}
+            </select>
+          </label>}
 
           <div className="flex gap-3 pt-2">
             <button

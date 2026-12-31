@@ -5,6 +5,7 @@ import { SourceBadge } from '../shared/SourceBadge';
 
 interface LeadRowProps {
   lead: Lead;
+  assignee?: string;
   isLast: boolean;
   canEdit: boolean;
   canDelete: boolean;
@@ -14,6 +15,7 @@ interface LeadRowProps {
 
 export const LeadRow: React.FC<LeadRowProps> = ({
   lead,
+  assignee,
   isLast,
   canEdit,
   canDelete,
@@ -57,6 +59,8 @@ export const LeadRow: React.FC<LeadRowProps> = ({
     <td className="px-5 py-3.5 hidden md:table-cell">
       <SourceBadge source={lead.source} />
     </td>
+
+    <td className="px-5 py-3.5">{assignee}</td>
 
     {/* Date */}
     <td className="px-5 py-3.5 text-xs hidden lg:table-cell" style={{ color: 'var(--text-3)' }}>

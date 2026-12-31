@@ -6,7 +6,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
-  const { user } = useAuthStore();
+  const { user, workspace } = useAuthStore();
 
   return (
     <header
@@ -30,8 +30,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuClick }) => {
           <Menu className="w-5 h-5" />
         </button>
         <div>
-          <p className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>CRM Dashboard</p>
-          <h1 className="text-sm font-semibold" style={{ color: 'var(--text)' }}>Leads Management</h1>
+          <p className="text-xs font-medium" style={{ color: 'var(--text-3)' }}>Workspace</p>
+          <h1 className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{workspace?.name ?? 'Smart Leads'}</h1>
         </div>
       </div>
 
