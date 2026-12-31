@@ -47,4 +47,70 @@ describe('log redaction', () => {
     expect(formatErrorForLog('secret=SyntheticSecret123')).toBe('secret=[REDACTED]');
     expect(formatErrorForLog({ detail: 'safe synthetic detail' })).toContain('safe synthetic detail');
   });
+
+  it('fully removes tokens from Authorization Bearer header values', () => {
+    const input =
+      'Authorization: Bearer synthetic-header-token-123 rejected for request 42';
+    const redacted = redactSensitiveText(input);
+
+    expect(redacted).toContain('Authorization: Bearer [REDACTED]');
+    expect(redacted).toContain('rejected for request 42');
+    expect(redacted).not.toContain('synthetic-header-token-123');
+  });
+
+  it('redacts Authorization Bearer headers across case and spacing variations', () => {
+    const inputs = [
+      'AUTHORIZATION: BEARER SyntheticUpperToken',
+      'authorization = bearer SyntheticLowerToken',
+      'AuthorIzation:Bearer SyntheticCompactToken',
+    ];
+    const tokens = ['SyntheticUpperToken', 'SyntheticLowerToken', 'SyntheticCompactToken'];
+
+    inputs.forEach((input, index) => {
+      const redacted = redactSensitiveText(input);
+      expect(redacted).toContain('[REDACTED]');
+      expect(redacted).not.toContain(tokens[index]);
+      expect(redacted.toLowerCase()).not.toContain('bearer synthetic');
+    });
+  });
+
+  it('redacts multiple sensitive values without removing ordinary diagnostic text', () => {
+    const input = [
+      'Request failed for workspace=acme.',
+      'Authorization: Bearer synthetic-token-one;',
+      'password=SyntheticPass456;',
+      'token=synthetic-token-two;',
+      'secret=synthetic-secret-three;',
+      'Authorization: bearer synthetic-token-four;',
+      'mongodb://synthetic-user:synthetic-pass@example.invalid/db',
+    ].join(' ');
+
+    const redacted = redactSensitiveText(input);
+
+    expect(redacted).toContain('Request failed for workspace=acme.');
+    expect(redacted).toContain('Authorization: Bearer [REDACTED]');
+    expect(redacted).toContain('password=[REDACTED]');
+    expect(redacted).toContain('token=[REDACTED]');
+    expect(redacted).toContain('secret=[REDACTED]');
+    expect(redacted).toContain('mongodb://<redacted>@example.invalid/db');
+    expect(redacted).not.toMatch(/synthetic-token-(one|two|four)/);
+    expect(redacted).not.toContain('SyntheticPass456');
+    expect(redacted).not.toContain('synthetic-secret-three');
+    expect(redacted).not.toContain('synthetic-user');
+    expect(redacted).not.toContain('synthetic-pass');
+  });
+
+  it('preserves ordinary diagnostic text unchanged', () => {
+    const input = 'Lead import completed: 3 records processed, 0 rejected.';
+    expect(redactSensitiveText(input)).toBe(input);
+  });
+
+  it('redacts Authorization Bearer tokens when formatted from an Error', () => {
+    const error = new Error('Rejected header Authorization: Bearer synthetic-error-token');
+
+    const formatted = formatErrorForLog(error);
+
+    expect(formatted).toContain('Authorization: Bearer [REDACTED]');
+    expect(formatted).not.toContain('synthetic-error-token');
+  });
 });

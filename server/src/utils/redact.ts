@@ -4,8 +4,12 @@
 export const redactSensitiveText = (value: string): string => {
   return value
     .replace(/(mongodb(?:\+srv)?:\/\/)[^\s/@]+@/gi, '$1<redacted>@')
-    .replace(/((?:password|passwd|token|secret|authorization)\s*[=:]\s*)[^\s,;]+/gi, '$1[REDACTED]')
+    // Redact Bearer credentials first so the key/value pass does not stop at the "Bearer" prefix.
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(
+      /((?:password|passwd|token|secret|authorization)\s*[=:]\s*)(?!Bearer\s+\[REDACTED\])[^\s,;]+/gi,
+      '$1[REDACTED]'
+    )
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[REDACTED_JWT]');
 };
 

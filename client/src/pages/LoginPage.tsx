@@ -82,7 +82,7 @@ export const LoginPage: React.FC = () => {
         {/* Quote */}
         <div className="relative z-10">
           <blockquote className="text-2xl font-semibold text-white leading-snug mb-6">
-            "The best CRM is one your team actually uses."
+            &ldquo;The best CRM is one your team actually uses.&rdquo;
           </blockquote>
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold">
@@ -210,7 +210,7 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <p className="text-center text-sm mt-6" style={{ color: 'var(--text-3)' }}>
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <button
               type="button"
               onClick={() => navigate('/register')}

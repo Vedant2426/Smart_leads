@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { leadService } from '../services/leadService';
 import { useDebounce } from './useDebounce';
 import { extractErrorMessage } from '../utils/errorUtils';
-import type { Lead, LeadQuery, LeadCreateRequest, LeadUpdateRequest } from '../types';
+import type { LeadQuery, LeadUpdateRequest } from '../types';
 
 /** Centralized query key factory for leads */
 export const leadKeys = {
