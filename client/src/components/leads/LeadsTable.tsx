@@ -102,16 +102,15 @@ export const LeadsTable: React.FC = () => {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="table-scroll">
+            <table className="data-table" aria-label="Leads">
               <LeadTableHeader columns={TABLE_COLUMNS} />
               <tbody>
-                {leads.map((lead, idx) => (
+                {leads.map((lead) => (
                   <LeadRow
                     key={lead._id}
                     lead={lead}
                     assignee={lead.assignedTo === user?.id ? user?.name : members.data?.find(member => member.id === lead.assignedTo)?.name ?? lead.assignedTo}
-                    isLast={idx === leads.length - 1}
                     canEdit={canEditLeads}
                     canDelete={canDeleteLeads}
                     onEdit={handleEdit}

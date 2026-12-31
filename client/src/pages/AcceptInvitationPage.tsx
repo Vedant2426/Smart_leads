@@ -71,25 +71,25 @@ function Acceptance({ token }: { token: string }) {
   if (completed) return <>
     <h2>Registration complete</h2>
     <p>Your membership in {completed.workspace.name} is active.</p>
-    {user ? <Link to="/dashboard">Keep current session</Link> : <button className="primary" onClick={() => {
+    {user ? <Link to="/dashboard">Keep current session</Link> : <button className="btn btn-primary" onClick={() => {
       const session = useAuthStore.getState();
       if (session.isAuthenticated) return;
       session.setAuth(completed.user, completed.token, completed.workspace);
       navigate('/dashboard', { replace: true });
     }}>Continue to workspace</button>}
   </>;
-  if (!valid || error?.terminal) return <><p role="alert">{error?.text ?? 'Invalid invitation link.'}</p><p>Already registered? <Link to="/login">Sign in</Link>. Otherwise, ask your administrator for a new invitation.</p></>;
-  if (!details) return error ? <><p role="alert">{error.text}</p><button onClick={() => { setError(undefined); setAttempt(value => value + 1); }}>Retry validation</button></> : <p role="status">Checking invitation…</p>;
+  if (!valid || error?.terminal) return <><p role="alert" className="inline-alert">{error?.text ?? 'Invalid invitation link.'}</p><p>Already registered? <Link to="/login">Sign in</Link>. Otherwise, ask your administrator for a new invitation.</p></>;
+  if (!details) return error ? <><p role="alert" className="inline-alert">{error.text}</p><button className="btn btn-secondary" onClick={() => { setError(undefined); setAttempt(value => value + 1); }}>Retry validation</button></> : <p role="status">Checking invitation…</p>;
   return <><p>Join <strong>{details.workspaceName}</strong> as {details.email}.</p><p>Expires {new Date(details.expiresAt).toLocaleString()}.</p>
-    {user ? <section><p>You are signed in as {user.email}. Sign out to accept this invitation.</p><button onClick={logout}>Sign out and continue</button> <Link to="/dashboard">Keep current session</Link></section> : <section>
+    {user ? <section><p>You are signed in as {user.email}. Sign out to accept this invitation.</p><button className="btn btn-secondary" onClick={logout}>Sign out and continue</button> <Link to="/dashboard">Keep current session</Link></section> : <section>
       <p>If registration was interrupted, enter your original password. Your saved name and password will be kept.</p>
       <form onSubmit={event => void handleSubmit(submit)(event)}>
-        <label>Full name<input autoComplete="name" {...register('name')} /></label>
-        {errors.name && <p role="alert">{errors.name.message}</p>}
-        <label>Password<input type="password" autoComplete="new-password" {...register('password')} /></label>
-        {errors.password && <p role="alert">{errors.password.message}</p>}
-        <button className="primary" disabled={isSubmitting}>Accept invitation</button>
-      </form>{error && <p role="alert">{error.text}</p>}
+        <label>Full name<input className="input" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name ? 'acceptinvitation-name-error' : undefined} {...register('name')} /></label>
+        {errors.name && <p id="acceptinvitation-name-error" className="field-error" role="alert">{errors.name.message}</p>}
+        <label>Password<input className="input" type="password" autoComplete="new-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? 'acceptinvitation-password-error' : undefined} {...register('password')} /></label>
+        {errors.password && <p id="acceptinvitation-password-error" className="field-error" role="alert">{errors.password.message}</p>}
+        <button className="btn btn-primary" disabled={isSubmitting} aria-busy={isSubmitting}>Accept invitation</button>
+      </form>{error && <p role="alert" className="inline-alert">{error.text}</p>}
     </section>}
   </>;
 }

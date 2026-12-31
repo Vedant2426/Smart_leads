@@ -36,7 +36,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
         className={`
           fixed inset-y-0 left-0 z-50 w-64 flex flex-col
           transform transition-transform duration-300 ease-in-out
-          ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+          ${isOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}
           lg:translate-x-0 lg:static lg:inset-0
         `}
         style={{ background: 'var(--sidebar-bg)' }}
@@ -51,7 +51,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               Smart Leads
             </span>
           </div>
-          <button
+          <button aria-label="Close sidebar"
             onClick={onClose}
             className="lg:hidden text-white/40 hover:text-white transition-colors p-1 rounded-md hover:bg-white/10"
           >

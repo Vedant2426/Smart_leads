@@ -44,14 +44,15 @@ function App() {
               background: 'var(--surface)',
               color: 'var(--text)',
               border: '1px solid var(--border)',
-              boxShadow: 'var(--shadow-lg)',
+              boxShadow: 'var(--shadow-overlay)',
+              borderRadius: 'var(--radius-overlay)',
               fontSize: '0.875rem',
             },
             success: {
-              iconTheme: { primary: '#10b981', secondary: '#fff' },
+              iconTheme: { primary: 'var(--color-success)', secondary: '#fff' },
             },
             error: {
-              iconTheme: { primary: '#ef4444', secondary: '#fff' },
+              iconTheme: { primary: 'var(--color-danger)', secondary: '#fff' },
             },
           }}
         />

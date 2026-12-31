@@ -155,13 +155,13 @@ export const LoginPage: React.FC = () => {
                   <input
                     id="login-email"
                     type="email"
-                    {...register('email')}
+                    aria-invalid={!!errors.email} aria-describedby={errors.email ? 'login-email-error' : undefined} {...register('email')}
                     className="input pl-9"
                     placeholder="you@company.com"
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-red-500 text-xs mt-1.5">{errors.email.message}</p>
+                  <p id="login-email-error" className="field-error" role="alert">{errors.email.message}</p>
                 )}
               </div>
 
@@ -181,15 +181,13 @@ export const LoginPage: React.FC = () => {
                   <input
                     id="login-password"
                     type="password"
-                    {...register('password')}
+                    aria-invalid={!!errors.password} aria-describedby={errors.password ? 'login-password-error' : undefined} {...register('password')}
                     className="input pl-9"
                     placeholder="••••••••"
                   />
                 </div>
                 {errors.password && (
-                  <p className="text-red-500 text-xs mt-1.5">
-                    {errors.password.message}
-                  </p>
+                  <p id="login-password-error" className="field-error" role="alert">{errors.password.message}</p>
                 )}
               </div>
 

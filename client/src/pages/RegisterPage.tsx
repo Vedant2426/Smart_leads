@@ -176,15 +176,13 @@ export const RegisterPage: React.FC = () => {
                   />
                   <input
                     id="reg-workspace"
-                    {...register('workspaceName')}
+                    aria-invalid={!!errors.workspaceName} aria-describedby={errors.workspaceName ? 'register-workspaceName-error' : undefined} {...register('workspaceName')}
                     className="input pl-9"
                     placeholder="Acme Inc."
                   />
                 </div>
                 {errors.workspaceName && (
-                  <p className="text-red-500 text-xs mt-1.5">
-                    {errors.workspaceName.message}
-                  </p>
+                  <p id="register-workspaceName-error" className="field-error" role="alert">{errors.workspaceName.message}</p>
                 )}
               </div>
 
@@ -203,13 +201,13 @@ export const RegisterPage: React.FC = () => {
                   />
                   <input
                     id="reg-name"
-                    {...register('name')}
+                    aria-invalid={!!errors.name} aria-describedby={errors.name ? 'register-name-error' : undefined} {...register('name')}
                     className="input pl-9"
                     placeholder="Jane Smith"
                   />
                 </div>
                 {errors.name && (
-                  <p className="text-red-500 text-xs mt-1.5">{errors.name.message}</p>
+                  <p id="register-name-error" className="field-error" role="alert">{errors.name.message}</p>
                 )}
               </div>
 
@@ -229,13 +227,13 @@ export const RegisterPage: React.FC = () => {
                   <input
                     id="reg-email"
                     type="email"
-                    {...register('email')}
+                    aria-invalid={!!errors.email} aria-describedby={errors.email ? 'register-email-error' : undefined} {...register('email')}
                     className="input pl-9"
                     placeholder="you@company.com"
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-red-500 text-xs mt-1.5">{errors.email.message}</p>
+                  <p id="register-email-error" className="field-error" role="alert">{errors.email.message}</p>
                 )}
               </div>
 
@@ -255,15 +253,13 @@ export const RegisterPage: React.FC = () => {
                   <input
                     id="reg-password"
                     type="password"
-                    {...register('password')}
+                    aria-invalid={!!errors.password} aria-describedby={errors.password ? 'register-password-error' : undefined} {...register('password')}
                     className="input pl-9"
                     placeholder="Min. 8 chars with letter & number"
                   />
                 </div>
                 {errors.password && (
-                  <p className="text-red-500 text-xs mt-1.5">
-                    {errors.password.message}
-                  </p>
+                  <p id="register-password-error" className="field-error" role="alert">{errors.password.message}</p>
                 )}
               </div>
 

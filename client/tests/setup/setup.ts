@@ -51,3 +51,10 @@ Object.defineProperty(window.URL, 'revokeObjectURL', {
   writable: true,
   value: vi.fn(),
 });
+
+// jsdom does not implement the native dialog top layer. Mirror only the open
+// attribute here; keyboard containment and focus restoration need a real browser.
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+}

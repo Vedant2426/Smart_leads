@@ -11,14 +11,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
     query.search || query.status || query.source || (query.sort && query.sort !== 'latest');
 
   return (
-    <div
-      className="rounded-xl p-4"
-      style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border)',
-        boxShadow: 'var(--shadow-sm)',
-      }}
-    >
+    <div className="card p-4">
       <div className="flex flex-col sm:flex-row gap-3">
         {/* Search */}
         <div className="flex-1 relative">
@@ -27,7 +20,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
             style={{ color: 'var(--text-3)' }}
           />
           <input
-            type="text"
+            type="text" aria-label="Search leads"
             maxLength={100}
             placeholder="Search by name or email…"
             value={query.search ?? ''}
@@ -37,9 +30,9 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
             className="input pl-9 pr-9"
           />
           {query.search && (
-            <button
+            <button type="button" aria-label="Remove search"
               onClick={() => onQueryChange({ ...query, search: '', page: 1 })}
-              className="absolute right-3 top-1/2 -translate-y-1/2 hover:opacity-70 transition-opacity"
+              className="btn btn-ghost btn-icon absolute right-0 top-1/2 -translate-y-1/2"
               style={{ color: 'var(--text-3)' }}
             >
               <X className="w-3.5 h-3.5" />
@@ -60,7 +53,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
               className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none"
               style={{ color: 'var(--text-3)' }}
             />
-            <select
+            <select aria-label="Filter status"
               value={query.status ?? ''}
               onChange={(e) =>
                 onQueryChange({
@@ -69,7 +62,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
                   page: 1,
                 })
               }
-              className="input pl-8 appearance-none cursor-pointer text-sm"
+              className="input pl-8 cursor-pointer text-sm"
             >
               <option value="">All Status</option>
               <option value="new">New</option>
@@ -82,7 +75,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
 
           {/* Source */}
           <div className="w-full sm:w-36">
-            <select
+            <select aria-label="Filter source"
               value={query.source ?? ''}
               onChange={(e) =>
                 onQueryChange({
@@ -91,21 +84,21 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
                   page: 1,
                 })
               }
-              className="input appearance-none cursor-pointer text-sm"
+              className="input cursor-pointer text-sm"
             >
               <option value="">All Sources</option>
-              <option value="website">🌐 Website</option>
-              <option value="referral">🤝 Referral</option>
-              <option value="social">📱 Social</option>
-              <option value="email">📧 Email</option>
-              <option value="phone">📞 Phone</option>
-              <option value="other">📌 Other</option>
+              <option value="website">Website</option>
+              <option value="referral">Referral</option>
+              <option value="social">Social</option>
+              <option value="email">Email</option>
+              <option value="phone">Phone</option>
+              <option value="other">Other</option>
             </select>
           </div>
 
           {/* Sort */}
           <div className="w-full sm:w-32">
-            <select
+            <select aria-label="Sort leads"
               value={query.sort ?? 'latest'}
               onChange={(e) =>
                 onQueryChange({
@@ -114,7 +107,7 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
                   page: 1,
                 })
               }
-              className="input appearance-none cursor-pointer text-sm"
+              className="input cursor-pointer text-sm"
             >
               <option value="latest">↓ Latest</option>
               <option value="oldest">↑ Oldest</option>
@@ -124,11 +117,13 @@ export const LeadsFilters: React.FC<LeadsFiltersProps> = ({ query, onQueryChange
           {/* Clear */}
           {hasActiveFilters && (
             <button
+              type="button"
+              aria-label="Clear filters"
               onClick={() => onQueryChange({ page: 1, limit: 10 })}
               className="btn btn-secondary text-xs px-3 whitespace-nowrap"
               style={{ color: 'var(--brand)' }}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
               Clear
             </button>
           )}

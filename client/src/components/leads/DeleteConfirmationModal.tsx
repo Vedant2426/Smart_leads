@@ -1,3 +1,4 @@
+import { Dialog } from '../shared/Dialog';
 import { AlertTriangle } from 'lucide-react';
 
 interface DeleteConfirmationModalProps {
@@ -18,24 +19,11 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-      <div
-        className="fixed inset-0 backdrop-blur-sm"
-        style={{ background: 'rgb(0 0 0 / 0.5)' }}
-        onClick={onClose}
-      />
-      <div
-        className="relative rounded-2xl shadow-2xl max-w-md w-full p-6"
-        style={{ background: 'var(--surface)' }}
-      >
+    <Dialog labelledBy="delete-lead-title" onClose={onClose}>
+      <div className="p-6">
         <div className="flex items-center gap-3 mb-4">
-          <div
-            className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
-            style={{ background: '#fef2f2' }}
-          >
-            <AlertTriangle className="w-6 h-6" style={{ color: '#dc2626' }} />
-          </div>
-          <h2 className="text-xl font-bold" style={{ color: 'var(--text)' }}>
+          <AlertTriangle className="size-6 text-danger" aria-hidden="true" />
+          <h2 id="delete-lead-title" className="text-section font-semibold" style={{ color: 'var(--text)' }}>
             Delete Lead
           </h2>
         </div>
@@ -59,12 +47,13 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
           <button
             onClick={onConfirm}
             disabled={isDeleting}
+            aria-busy={isDeleting}
             className="btn btn-danger flex-1"
           >
             {isDeleting ? 'Deleting…' : 'Delete'}
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };

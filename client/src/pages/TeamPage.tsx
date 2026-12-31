@@ -80,36 +80,36 @@ export default function TeamPage() {
   return <DashboardLayout><article className="team-screen">
     <header><h1>Team</h1><p>{workspace?.name}</p></header>
     <section><h2>Active members</h2>
-      {members.isError ? <p role="alert">Could not load members. <button onClick={() => members.refetch()}>Retry members</button></p>
+      {members.isError ? <p role="alert" className="inline-alert">Could not load members. <button className="btn btn-secondary" onClick={() => members.refetch()}>Retry members</button></p>
         : members.isPending ? <p role="status">Loading members…</p>
         : !members.data.length ? <p>No active members.</p>
-        : <div className="table-scroll"><table aria-label="Active members"><TableHead columns={['Name', 'Email', 'Role', 'Membership', 'Joined']} />
+        : <div className="table-scroll"><table className="data-table" aria-label="Active members"><TableHead columns={['Name', 'Email', 'Role', 'Membership', 'Joined']} />
           <tbody>{members.data.map(member => <tr key={member.id}><td>{member.name}</td><td>{member.email}</td><td>{member.role}</td><td>Active</td><td>{dateTime(member.joinedAt)}</td></tr>)}</tbody>
         </table></div>}
     </section>
     <section><h2>Invite a sales member</h2>
       <form onSubmit={event => { event.preventDefault(); create(email); }}>
-        <label>Recipient email<input type="email" maxLength={254} required value={email} onChange={event => setEmail(event.target.value)} /></label>
-        <button className="primary" disabled={busy}>Generate invitation link</button>
+        <label>Recipient email<input className="input" type="email" maxLength={254} required value={email} onChange={event => setEmail(event.target.value)} /></label>
+        <button className="btn btn-primary" disabled={busy}>Generate invitation link</button>
       </form>
-      {created && <div className="link-output"><label>Invitation link for {created.invitation.email}<input readOnly value={created.invitationLink} onFocus={event => event.target.select()} /></label>
+      {created && <div className="link-output"><label>Invitation link for {created.invitation.email}<input className="input" readOnly value={created.invitationLink} onFocus={event => event.target.select()} /></label>
         <p>Copy this link now. It cannot be retrieved later. Expires {dateTime(created.invitation.expiresAt)}.</p>
-        <button onClick={copy}>Copy link</button> <button onClick={() => { setCreated(null); setMessage(''); }}>Dismiss link</button>
+        <button className="btn btn-secondary" onClick={copy}>Copy link</button> <button className="btn btn-secondary" onClick={() => { setCreated(null); setMessage(''); }}>Dismiss link</button>
       </div>}
       <p role="status">{message}</p>
     </section>
     <section><h2>Invitations</h2>
-      {invites.isError ? <p role="alert">Could not load invitations. <button onClick={() => invites.refetch()}>Retry invitations</button></p>
+      {invites.isError ? <p role="alert" className="inline-alert">Could not load invitations. <button className="btn btn-secondary" onClick={() => invites.refetch()}>Retry invitations</button></p>
         : invites.isPending ? <p role="status">Loading invitations…</p>
         : !rows.length ? <p>No invitations yet.</p>
-        : <div className="table-scroll"><table aria-label="Invitations"><TableHead columns={['Recipient', 'Status', 'Expires', 'Action']} />
+        : <div className="table-scroll"><table className="data-table" aria-label="Invitations"><TableHead columns={['Recipient', 'Status', 'Expires', 'Action']} />
           <tbody>{rows.map(row => <tr key={row.id}><td>{row.email}</td><td>{statuses[row.status]}</td><td>{dateTime(row.expiresAt)}</td><td>
             {(row.status === 'pending' || row.status === 'activation_pending') && (
-              <button disabled={busy} onClick={() => revoke(row)}>
+              <button className="btn btn-secondary" disabled={busy} onClick={() => revoke(row)}>
                 {row.status === 'pending' ? 'Revoke' : 'Cancel onboarding'}
               </button>
             )}
-            {(row.status === 'expired' || row.status === 'revoked') && !occupied.has(row.email) && !memberEmails.has(row.email) && <button disabled={busy} onClick={() => create(row.email)}>Reissue</button>}
+            {(row.status === 'expired' || row.status === 'revoked') && !occupied.has(row.email) && !memberEmails.has(row.email) && <button className="btn btn-secondary" disabled={busy} onClick={() => create(row.email)}>Reissue</button>}
           </td></tr>)}</tbody>
         </table></div>}
     </section>

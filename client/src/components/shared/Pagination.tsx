@@ -13,8 +13,8 @@ export const Pagination: React.FC<PaginationProps> = ({ pagination, onPageChange
   const end = Math.min(page * limit, total);
 
   return (
-    <div
-      className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 gap-2 text-sm"
+    <nav aria-label="Lead pages"
+      className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 gap-2 text-sm tabular-nums"
       style={{ borderTop: '1px solid var(--border)', background: 'var(--surface-2)' }}
     >
       <span style={{ color: 'var(--text-3)' }}>
@@ -39,6 +39,6 @@ export const Pagination: React.FC<PaginationProps> = ({ pagination, onPageChange
           Next →
         </button>
       </div>
-    </div>
+    </nav>
   );
 };

@@ -43,7 +43,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       {canExport && (
         <button
           onClick={onExportClick}
-          disabled={isExporting}
+          disabled={isExporting} aria-busy={isExporting}
           className="btn btn-secondary"
         >
           <Download className="w-4 h-4" />

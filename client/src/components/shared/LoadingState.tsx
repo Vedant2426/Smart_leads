@@ -7,8 +7,8 @@ interface LoadingStateProps {
 export const LoadingState: React.FC<LoadingStateProps> = ({
   message = 'Loading…',
 }) => (
-  <div className="flex flex-col items-center justify-center py-20 gap-3" style={{ color: 'var(--text-3)' }}>
-    <Loader2 className="w-7 h-7 animate-spin text-indigo-500" />
+  <div className="feedback" role="status">
+    <Loader2 aria-hidden="true" className="animate-spin text-primary" />
     <p className="text-sm">{message}</p>
   </div>
 );
