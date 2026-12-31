@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { User } from '../types';
+import type { User, WorkspaceSummary } from '../types';
 
 interface AuthState {
   user: User | null;
+  workspace: WorkspaceSummary | null;
   token: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
+  setAuth: (user: User, token: string, workspace?: WorkspaceSummary | null) => void;
   logout: () => void;
 }
 
@@ -14,13 +15,14 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
+      workspace: null,
       token: null,
       isAuthenticated: false,
-      setAuth: (user, token) => {
-        set({ user, token, isAuthenticated: true });
+      setAuth: (user, token, workspace = null) => {
+        set({ user, workspace, token, isAuthenticated: true });
       },
       logout: () => {
-        set({ user: null, token: null, isAuthenticated: false });
+        set({ user: null, workspace: null, token: null, isAuthenticated: false });
       },
     }),
     {

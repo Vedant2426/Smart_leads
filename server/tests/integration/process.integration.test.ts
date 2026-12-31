@@ -94,10 +94,15 @@ describe('server process reliability', () => {
       await waitForHealth(port);
       const baseUrl = `http://127.0.0.1:${port}`;
 
-      const registration = await fetchJson(`${baseUrl}/api/auth/register`, {
+      const registration = await fetchJson(`${baseUrl}/api/auth/register-workspace`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'Database Down Check', email, password }),
+        body: JSON.stringify({
+          name: 'Database Down Check',
+          email,
+          password,
+          workspaceName: 'Database Down Workspace',
+        }),
       });
       expect(registration.response.status).toBe(201);
       const token = (registration.body.data as { token?: string } | undefined)?.token;

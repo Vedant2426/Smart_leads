@@ -7,16 +7,17 @@ import { Sidebar } from '../../src/components/layout/Sidebar';
 import { ProtectedRoute } from '../../src/routes/ProtectedRoute';
 import api from '../../src/services/api';
 import { useAuthStore } from '../../src/store/authStore';
-import { makeUser } from '../fixtures/auth';
+import { makeUser, makeWorkspace } from '../fixtures/auth';
 import { apiUrl, renderWithProviders } from '../helpers/render';
 import { server } from '../setup/server';
 
 describe('authentication state and route protection', () => {
   it('persists authentication state and hydrates it from storage', async () => {
     const user = makeUser({ name: 'Synthetic Hydrated User', role: 'admin' });
+    const workspace = makeWorkspace();
 
     act(() => {
-      useAuthStore.getState().setAuth(user, 'synthetic-persisted-token');
+      useAuthStore.getState().setAuth(user, 'synthetic-persisted-token', workspace);
     });
 
     const stored = JSON.parse(localStorage.getItem('auth-storage') ?? '{}') as {
@@ -24,17 +25,24 @@ describe('authentication state and route protection', () => {
     };
     expect(stored.state).toMatchObject({
       user,
+      workspace,
       token: 'synthetic-persisted-token',
       isAuthenticated: true,
     });
 
     // Simulate a fresh app load by clearing memory and rehydrating from persisted storage.
-    useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
+    useAuthStore.setState({
+      user: null,
+      workspace: null,
+      token: null,
+      isAuthenticated: false,
+    });
     localStorage.setItem(
       'auth-storage',
       JSON.stringify({
         state: {
           user,
+          workspace,
           token: 'synthetic-persisted-token',
           isAuthenticated: true,
         },
@@ -49,6 +57,7 @@ describe('authentication state and route protection', () => {
     expect(useAuthStore.persist.hasHydrated()).toBe(true);
     expect(useAuthStore.getState()).toMatchObject({
       user,
+      workspace,
       token: 'synthetic-persisted-token',
       isAuthenticated: true,
     });
@@ -76,6 +85,7 @@ describe('authentication state and route protection', () => {
     expect(await screen.findByText('Login screen')).toBeInTheDocument();
     expect(useAuthStore.getState()).toMatchObject({
       user: null,
+      workspace: null,
       token: null,
       isAuthenticated: false,
     });
@@ -176,6 +186,7 @@ describe('authentication state and route protection', () => {
       expect(authorizationHeader).toBe('Bearer synthetic-stale-token');
       expect(useAuthStore.getState()).toMatchObject({
         user: null,
+        workspace: null,
         token: null,
         isAuthenticated: false,
       });

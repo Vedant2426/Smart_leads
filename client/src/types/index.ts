@@ -1,12 +1,19 @@
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+}
+
 export interface User {
   id: string;
   name: string;
   email: string;
   role: 'admin' | 'sales';
+  workspaceId: string;
 }
 
 export interface AuthResponse {
   user: User;
+  workspace: WorkspaceSummary;
   token: string;
 }
 
@@ -19,6 +26,7 @@ export interface RegisterCredentials {
   name: string;
   email: string;
   password: string;
+  workspaceName: string;
 }
 
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'won' | 'lost';
@@ -26,6 +34,9 @@ export type LeadSource = 'website' | 'referral' | 'social' | 'email' | 'phone' |
 
 export interface Lead {
   _id: string;
+  workspaceId: string;
+  createdBy: string;
+  assignedTo: string;
   name: string;
   email: string;
   status: LeadStatus;

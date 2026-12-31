@@ -6,6 +6,9 @@ export const makeLead = (overrides: Partial<Lead> = {}): Lead => {
   sequence += 1;
   return {
     _id: `synthetic-lead-${sequence}`,
+    workspaceId: 'workspace-synthetic-1',
+    createdBy: 'user-synthetic-1',
+    assignedTo: 'user-synthetic-1',
     name: `Synthetic Lead ${sequence}`,
     email: `lead-${sequence}@example.test`,
     status: 'new',

@@ -11,7 +11,12 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   server.resetHandlers();
-  useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
+  useAuthStore.setState({
+    user: null,
+    workspace: null,
+    token: null,
+    isAuthenticated: false,
+  });
   localStorage.clear();
   sessionStorage.clear();
 });

@@ -5,6 +5,12 @@ import { USER_ROLES, PASSWORD } from '../constants';
 
 const userSchema = new Schema<IUserDocument>(
   {
+    workspaceId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Workspace',
+      required: [true, 'Workspace is required'],
+      immutable: true,
+    },
     name: {
       type: String,
       required: [true, 'Name is required'],
@@ -29,6 +35,7 @@ const userSchema = new Schema<IUserDocument>(
     role: {
       type: String,
       enum: Object.values(USER_ROLES),
+      required: true,
       default: USER_ROLES.SALES,
     },
   },
@@ -43,6 +50,8 @@ const userSchema = new Schema<IUserDocument>(
     },
   }
 );
+
+userSchema.index({ workspaceId: 1 });
 
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;

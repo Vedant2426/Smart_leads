@@ -9,8 +9,8 @@ export {
   type LeadIdParams,
 } from './lead.validator';
 export {
-  registerSchema,
+  registerWorkspaceSchema,
   loginSchema,
-  type RegisterBody,
+  type RegisterWorkspaceBody,
   type LoginBody,
 } from './auth.validator';

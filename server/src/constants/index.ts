@@ -20,6 +20,11 @@ export const USER_ROLES = {
   SALES: 'sales',
 } as const;
 
+export const WORKSPACE_NAME = {
+  MIN_LENGTH: 2,
+  MAX_LENGTH: 100,
+} as const;
+
 export const PAGINATION = {
   DEFAULT_PAGE: 1,
   DEFAULT_LIMIT: 10,

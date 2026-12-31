@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PASSWORD } from '../constants';
+import { PASSWORD, WORKSPACE_NAME } from '../constants';
 
 const emailSchema = z
   .string()
@@ -15,7 +15,7 @@ const passwordSchema = z
   .regex(/[A-Za-z]/, 'Password must include at least one letter')
   .regex(/[0-9]/, 'Password must include at least one number');
 
-export const registerSchema = z.object({
+export const registerWorkspaceSchema = z.object({
   body: z.object({
     name: z
       .string()
@@ -24,6 +24,17 @@ export const registerSchema = z.object({
       .max(100, 'Name too long'),
     email: emailSchema,
     password: passwordSchema,
+    workspaceName: z
+      .string()
+      .trim()
+      .min(
+        WORKSPACE_NAME.MIN_LENGTH,
+        `Workspace name must be at least ${WORKSPACE_NAME.MIN_LENGTH} characters`
+      )
+      .max(
+        WORKSPACE_NAME.MAX_LENGTH,
+        `Workspace name must be at most ${WORKSPACE_NAME.MAX_LENGTH} characters`
+      ),
   }),
 });
 
@@ -37,5 +48,5 @@ export const loginSchema = z.object({
   }),
 });
 
-export type RegisterBody = z.infer<typeof registerSchema>['body'];
+export type RegisterWorkspaceBody = z.infer<typeof registerWorkspaceSchema>['body'];
 export type LoginBody = z.infer<typeof loginSchema>['body'];

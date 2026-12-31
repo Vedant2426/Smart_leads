@@ -1,31 +1,52 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import mongoose from 'mongoose';
 import { Lead } from '../../src/models';
 import { PAGINATION, USER_ROLES } from '../../src/constants';
 import { api, bearer, expectErrorEnvelope } from '../helpers/api';
 import { parseCsv } from '../helpers/csv';
 import { setupIntegrationDatabase } from '../helpers/database';
-import { seedLead, seedUser, SeededUser } from '../helpers/fixtures';
+import {
+  LeadSeedOptions,
+  SeededUser,
+  SeededWorkspace,
+  seedLead,
+  seedUser,
+  seedWorkspaceWithAdmin,
+} from '../helpers/fixtures';
 
 setupIntegrationDatabase();
 
 const EXPECTED_HEADERS = ['Name', 'Email', 'Status', 'Source', 'Created At'];
 
 describe('CSV lead export', () => {
+  let workspace: SeededWorkspace;
   let sales: SeededUser;
+  let admin: SeededUser;
+
+  const seedWorkspaceLead = (options: Partial<LeadSeedOptions> = {}) =>
+    seedLead({
+      workspaceId: workspace.id,
+      createdBy: admin.id,
+      assignedTo: sales.id,
+      ...options,
+    });
 
   beforeEach(async () => {
-    sales = await seedUser({ role: USER_ROLES.SALES });
+    const seeded = await seedWorkspaceWithAdmin();
+    workspace = seeded.workspace;
+    admin = seeded.admin;
+    sales = await seedUser({ workspaceId: workspace.id, role: USER_ROLES.SALES });
   });
 
   it('returns the expected headers, content headers and quoted row data', async () => {
-    await seedLead({
+    await seedWorkspaceLead({
       name: 'Doe, "Johnny"',
       email: 'johnny@example.test',
       status: 'new',
       source: 'website',
       createdAt: new Date('2026-01-02T03:04:05.000Z'),
     });
-    await seedLead({
+    await seedWorkspaceLead({
       name: 'Plain Contact',
       email: 'plain@example.test',
       status: 'qualified',
@@ -63,7 +84,7 @@ describe('CSV lead export', () => {
   it('neutralizes spreadsheet formula-leading values', async () => {
     const formulaNames = ['=CMD("calc")', '+SUM(1,1)', '-1+1', '@SUM(A1)'];
     for (const [index, name] of formulaNames.entries()) {
-      await seedLead({
+      await seedWorkspaceLead({
         name,
         email: `formula-${index}@example.test`,
         status: 'new',
@@ -84,14 +105,14 @@ describe('CSV lead export', () => {
   });
 
   it('applies combined filters to the exported rows', async () => {
-    const expected = await seedLead({
+    const expected = await seedWorkspaceLead({
       name: 'Filtered Match',
       email: 'filtered@example.test',
       status: 'new',
       source: 'other',
     });
-    await seedLead({ name: 'Wrong Status', email: 'wrong-status@example.test', status: 'won', source: 'other' });
-    await seedLead({ name: 'Wrong Source', email: 'wrong-source@example.test', status: 'new', source: 'email' });
+    await seedWorkspaceLead({ name: 'Wrong Status', email: 'wrong-status@example.test', status: 'won', source: 'other' });
+    await seedWorkspaceLead({ name: 'Wrong Source', email: 'wrong-source@example.test', status: 'new', source: 'email' });
 
     const response = await api()
       .get('/api/leads/export/csv')
@@ -106,7 +127,7 @@ describe('CSV lead export', () => {
   });
 
   it('returns headers only when there are no matching leads', async () => {
-    await seedLead({ status: 'won', source: 'other' });
+    await seedWorkspaceLead({ status: 'won', source: 'other' });
 
     const response = await api()
       .get('/api/leads/export/csv')
@@ -136,6 +157,9 @@ describe('CSV lead export', () => {
     const now = new Date('2026-02-01T00:00:00.000Z');
     await Lead.collection.insertMany(
       Array.from({ length: total }, (_value, index) => ({
+        workspaceId: new mongoose.Types.ObjectId(workspace.id),
+        createdBy: new mongoose.Types.ObjectId(admin.id),
+        assignedTo: new mongoose.Types.ObjectId(sales.id),
         name: `Limit Lead ${index}`,
         email: `limit-${index}@example.test`,
         status: 'new',

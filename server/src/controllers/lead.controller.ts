@@ -14,33 +14,33 @@ const sanitizeCsvText = (value: string): string => {
 export class LeadController {
   static getAll = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const query = req.query as unknown as LeadQueryParams;
-    const result = await LeadService.getAll(query);
+    const result = await LeadService.getAll(req.user!, query);
     sendPaginated(res, result.leads, result.pagination, 'Leads retrieved successfully');
   });
 
   static getById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    const lead = await LeadService.getById(req.params.id);
+    const lead = await LeadService.getById(req.user!, req.params.id);
     sendSuccess(res, lead, 'Lead retrieved successfully');
   });
 
   static create = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    const lead = await LeadService.create(req.body);
+    const lead = await LeadService.create(req.user!, req.body);
     sendSuccess(res, lead, 'Lead created successfully', StatusCodes.CREATED);
   });
 
   static update = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    const lead = await LeadService.update(req.params.id, req.body);
+    const lead = await LeadService.update(req.user!, req.params.id, req.body);
     sendSuccess(res, lead, 'Lead updated successfully');
   });
 
   static delete = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-    await LeadService.delete(req.params.id);
+    await LeadService.delete(req.user!, req.params.id);
     sendSuccess(res, null, 'Lead deleted successfully');
   });
 
   static exportCsv = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const query = req.query as unknown as LeadQueryParams;
-    const leads = await LeadService.getFilteredForExport(query);
+    const leads = await LeadService.getFilteredForExport(req.user!, query);
 
     const fields = [
       { label: 'Name', value: 'name' },

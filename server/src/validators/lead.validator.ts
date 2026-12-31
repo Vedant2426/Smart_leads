@@ -32,6 +32,11 @@ const idSchema = z
   .trim()
   .regex(/^[0-9a-fA-F]{24}$/, 'Invalid lead ID');
 
+const assigneeIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid assignee ID');
+
 const integerQuerySchema = (label: string, max: number) =>
   z
     .string()
@@ -52,6 +57,7 @@ export const createLeadSchema = z.object({
     email: emailSchema,
     status: leadStatusSchema.optional().default(LEAD_STATUS.NEW),
     source: leadSourceSchema,
+    assignedTo: assigneeIdSchema.optional(),
   }),
 });
 
@@ -62,6 +68,7 @@ export const updateLeadSchema = z.object({
       email: emailSchema.optional(),
       status: leadStatusSchema.optional(),
       source: leadSourceSchema.optional(),
+      assignedTo: assigneeIdSchema.optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
       message: 'At least one field must be provided',

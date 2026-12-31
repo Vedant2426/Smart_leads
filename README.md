@@ -204,9 +204,12 @@ docker compose up --build
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /api/auth/register | Register User |
+| POST | /api/auth/register-workspace | Create Workspace and Administrator Account |
 | POST | /api/auth/login | Login User |
-| GET | /api/auth/profile | Get Current User |
+| GET | /api/auth/profile | Get Current User and Workspace |
+
+Legacy `POST /api/auth/register` is disabled (`410 Gone`) to prevent unscoped public sales accounts.
+See `server/docs/workspace-migration.md` for legacy record migration guidance.
 
 ---
 
@@ -245,10 +248,12 @@ Supported Parameters:
 
 # RBAC Roles
 
+All roles are scoped to the authenticated user's workspace.
+
 | Role | Permissions |
 |---|---|
-| Admin | Full CRUD access including Delete |
-| Sales | Create, Read, Update access |
+| Admin | Workspace-scoped full CRUD and CSV export, including Delete and lead assignment |
+| Sales | Create leads assigned to self; read/update/export only leads currently assigned to self |
 
 ---
 

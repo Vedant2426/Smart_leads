@@ -1,15 +1,21 @@
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 import { LeadSource, LeadStatus, SortOrder } from '../constants';
 
 export interface ILead {
+  workspaceId: Types.ObjectId;
+  createdBy: Types.ObjectId;
+  assignedTo: Types.ObjectId;
   name: string;
   email: string;
   status: LeadStatus;
   source: LeadSource;
   createdAt: Date;
+  updatedAt: Date;
 }
 
-export interface ILeadDocument extends ILead, Document {}
+export interface ILeadDocument extends ILead, Document {
+  _id: Types.ObjectId;
+}
 
 export interface ILeadQuery {
   status?: LeadStatus;
@@ -25,6 +31,7 @@ export interface ILeadCreateRequest {
   email: string;
   status?: LeadStatus;
   source: LeadSource;
+  assignedTo?: string;
 }
 
 export interface ILeadUpdateRequest {
@@ -32,4 +39,5 @@ export interface ILeadUpdateRequest {
   email?: string;
   status?: LeadStatus;
   source?: LeadSource;
+  assignedTo?: string;
 }

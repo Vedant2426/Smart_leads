@@ -31,14 +31,15 @@ describe('authentication rate limiting', () => {
 
   it('limits repeated registration attempts with a consistent 429 response', async () => {
     for (let attempt = 1; attempt <= 10; attempt += 1) {
-      const response = await api().post('/api/auth/register').send({});
+      const response = await api().post('/api/auth/register-workspace').send({});
       expect(response.status).toBe(400);
     }
 
-    const limited = await api().post('/api/auth/register').send({
+    const limited = await api().post('/api/auth/register-workspace').send({
       name: 'Synthetic Rate Limited',
       email: uniqueEmail('rate-limit-register'),
       password: 'SyntheticPass123',
+      workspaceName: 'Rate Limited Workspace',
     });
 
     expect(limited.status).toBe(429);

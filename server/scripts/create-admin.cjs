@@ -2,8 +2,9 @@
 /**
  * Controlled local-only admin creation script.
  *
- * Requires ADMIN_EMAIL and ADMIN_PASSWORD (optionally ADMIN_NAME) in the environment.
- * Refuses production mode and non-local MongoDB connection strings.
+ * Requires ADMIN_EMAIL and ADMIN_PASSWORD (optionally ADMIN_NAME and ADMIN_WORKSPACE_NAME) in
+ * the environment. Creates a dedicated workspace and its administrator so the account is never
+ * unscoped. Refuses production mode and non-local MongoDB connection strings.
  * Never prints the supplied password.
  */
 const path = require('path');
@@ -15,6 +16,8 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 72;
+const WORKSPACE_NAME_MIN_LENGTH = 2;
+const WORKSPACE_NAME_MAX_LENGTH = 100;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
 function fail(message) {
@@ -26,12 +29,21 @@ function validateCredentials() {
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || '';
   const name = (process.env.ADMIN_NAME || 'Administrator').trim();
+  const workspaceName = (process.env.ADMIN_WORKSPACE_NAME || `${name}'s Workspace`).trim();
 
   if (!email || !/^\S+@\S+\.\S+$/.test(email) || email.length > 254) {
     fail('ADMIN_EMAIL must be a valid email address.');
   }
   if (name.length < 2 || name.length > 100) {
     fail('ADMIN_NAME must be between 2 and 100 characters.');
+  }
+  if (
+    workspaceName.length < WORKSPACE_NAME_MIN_LENGTH ||
+    workspaceName.length > WORKSPACE_NAME_MAX_LENGTH
+  ) {
+    fail(
+      `ADMIN_WORKSPACE_NAME must be between ${WORKSPACE_NAME_MIN_LENGTH} and ${WORKSPACE_NAME_MAX_LENGTH} characters.`
+    );
   }
   if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
     fail(
@@ -42,7 +54,7 @@ function validateCredentials() {
     fail('ADMIN_PASSWORD must include at least one letter and one number.');
   }
 
-  return { name, email, password };
+  return { name, email, password, workspaceName };
 }
 
 function getLocalMongoUri() {
@@ -73,11 +85,17 @@ function getLocalMongoUri() {
 }
 
 async function main() {
-  const { name, email, password } = validateCredentials();
+  const { name, email, password, workspaceName } = validateCredentials();
   const uri = getLocalMongoUri();
 
   const userSchema = new mongoose.Schema(
     {
+      workspaceId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Workspace',
+        required: true,
+        immutable: true,
+      },
       name: { type: String, required: true, trim: true },
       email: { type: String, required: true, unique: true, lowercase: true, trim: true },
       password: { type: String, required: true, select: false },
@@ -85,11 +103,29 @@ async function main() {
     },
     { timestamps: true }
   );
+  const workspaceSchema = new mongoose.Schema(
+    {
+      name: { type: String, required: true, trim: true },
+      createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true,
+        immutable: true,
+      },
+    },
+    { timestamps: true }
+  );
   const User = mongoose.model('User', userSchema, 'users');
+  const Workspace = mongoose.model('Workspace', workspaceSchema, 'workspaces');
+  const workspaceId = new mongoose.Types.ObjectId();
+  const userId = new mongoose.Types.ObjectId();
+  let workspaceCreated = false;
+  let userCreated = false;
 
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
     await User.init();
+    await Workspace.init();
 
     const existing = await User.findOne({ email });
     if (existing) {
@@ -97,9 +133,25 @@ async function main() {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-    await User.create({ name, email, password: passwordHash, role: 'admin' });
-    console.log(`Admin user created for ${email}`);
+    await Workspace.create({ _id: workspaceId, name: workspaceName, createdBy: userId });
+    workspaceCreated = true;
+    await User.create({
+      _id: userId,
+      workspaceId,
+      name,
+      email,
+      password: passwordHash,
+      role: 'admin',
+    });
+    userCreated = true;
+    console.log(`Admin user created for ${email} in workspace "${workspaceName}"`);
   } catch (error) {
+    if (userCreated) {
+      await User.deleteOne({ _id: userId }).catch(() => undefined);
+    }
+    if (workspaceCreated) {
+      await Workspace.deleteOne({ _id: workspaceId }).catch(() => undefined);
+    }
     const code = error && typeof error === 'object' ? error.code : undefined;
     if (code === 11000) {
       fail(`A user with email ${email} already exists.`);

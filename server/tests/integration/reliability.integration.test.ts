@@ -22,10 +22,11 @@ describe('health endpoints and HTTP error handling', () => {
   });
 
   it('returns a consistent validation error envelope for invalid request bodies', async () => {
-    const response = await api().post('/api/auth/register').send({
+    const response = await api().post('/api/auth/register-workspace').send({
       name: 'X',
       email: 'not-an-email',
       password: 'short',
+      workspaceName: 'X',
     });
 
     expect(response.status).toBe(400);
@@ -68,14 +69,15 @@ describe('health endpoints and HTTP error handling', () => {
   });
 
   it('uses success and error envelopes with the documented fields', async () => {
-    const success = await api().post('/api/auth/register').send({
+    const success = await api().post('/api/auth/register-workspace').send({
       name: 'Envelope Check',
       email: 'envelope.check@example.test',
       password: 'SyntheticPass123',
+      workspaceName: 'Envelope Workspace',
     });
     expect(success.status).toBe(201);
     expectSuccessEnvelope(success.body);
-    expect(success.body).toHaveProperty('message', 'User registered successfully');
+    expect(success.body).toHaveProperty('message', 'Workspace registered successfully');
 
     const error = await api().get('/api/leads');
     expect(error.status).toBe(401);

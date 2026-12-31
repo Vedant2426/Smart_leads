@@ -30,7 +30,7 @@ export const LoginPage: React.FC = () => {
   const loginMutation = useMutation({
     mutationFn: authService.login,
     onSuccess: (data) => {
-      setAuth(data.user, data.token);
+      setAuth(data.user, data.token, data.workspace);
       toast.success('Welcome back!');
       navigate('/dashboard');
     },

@@ -1,7 +1,9 @@
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 import { UserRole } from '../constants';
+import { IWorkspaceSummary } from './workspace.interface';
 
 export interface IUser {
+  workspaceId: Types.ObjectId;
   name: string;
   email: string;
   password: string;
@@ -23,6 +25,12 @@ export interface IAuthenticatedUser {
   name: string;
   email: string;
   role: UserRole;
+  workspaceId: string;
+}
+
+export interface IAuthContext {
+  user: IAuthenticatedUser;
+  workspace: IWorkspaceSummary;
 }
 
 export interface ILoginRequest {
@@ -30,10 +38,11 @@ export interface ILoginRequest {
   password: string;
 }
 
-export interface IRegisterRequest {
+export interface IRegisterWorkspaceRequest {
   name: string;
   email: string;
   password: string;
+  workspaceName: string;
 }
 
 export interface IAuthResponse {
@@ -42,6 +51,8 @@ export interface IAuthResponse {
     name: string;
     email: string;
     role: UserRole;
+    workspaceId: string;
   };
+  workspace: IWorkspaceSummary;
   token: string;
 }

@@ -1,5 +1,11 @@
 import api from './api';
-import type { AuthResponse, LoginCredentials, RegisterCredentials, User } from '../types';
+import type {
+  AuthResponse,
+  LoginCredentials,
+  RegisterCredentials,
+  User,
+  WorkspaceSummary,
+} from '../types';
 
 interface ApiAuthResponse {
   success: boolean;
@@ -10,7 +16,12 @@ interface ApiAuthResponse {
 interface ProfileResponse {
   success: boolean;
   message: string;
-  data: { user: User };
+  data: { user: User; workspace: WorkspaceSummary };
+}
+
+export interface ProfileData {
+  user: User;
+  workspace: WorkspaceSummary;
 }
 
 export const authService = {
@@ -20,12 +31,15 @@ export const authService = {
   },
 
   async register(credentials: RegisterCredentials): Promise<AuthResponse> {
-    const response = await api.post<ApiAuthResponse>('/auth/register', credentials);
+    const response = await api.post<ApiAuthResponse>(
+      '/auth/register-workspace',
+      credentials
+    );
     return response.data.data; // unwrap the { success, message, data } wrapper
   },
 
-  async getProfile(): Promise<User> {
+  async getProfile(): Promise<ProfileData> {
     const response = await api.get<ProfileResponse>('/auth/profile');
-    return response.data.data.user;
+    return response.data.data;
   },
 };

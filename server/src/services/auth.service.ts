@@ -1,16 +1,22 @@
 import jwt from 'jsonwebtoken';
-import mongoose from 'mongoose';
-import { User } from '../models';
+import mongoose, { Types } from 'mongoose';
+import { User, Workspace } from '../models';
 import { env } from '../config/env';
 import { USER_ROLES, UserRole } from '../constants';
 import {
+  IAuthContext,
   IUserPayload,
-  IAuthenticatedUser,
   IAuthResponse,
-  IRegisterRequest,
   ILoginRequest,
+  IRegisterWorkspaceRequest,
+  IWorkspaceSummary,
 } from '../interfaces';
 import { ConflictError, UnauthorizedError } from '../utils';
+
+const isDuplicateKeyError = (error: unknown): boolean => {
+  if (typeof error !== 'object' || error === null) return false;
+  return (error as { code?: unknown }).code === 11000;
+};
 
 export class AuthService {
   static normalizeEmail(email: string): string {
@@ -46,47 +52,38 @@ export class AuthService {
     };
   }
 
-  static async findAuthenticatedUser(id: string): Promise<IAuthenticatedUser | null> {
-    if (!mongoose.isValidObjectId(id)) {
+  private static async resolveWorkspace(
+    workspaceId: Types.ObjectId | undefined | null
+  ): Promise<IWorkspaceSummary | null> {
+    if (!workspaceId || !mongoose.isValidObjectId(workspaceId)) {
       return null;
     }
 
-    const user = await User.findById(id).select('_id name email role');
-    if (!user) {
+    const workspace = await Workspace.findById(workspaceId).select('_id name');
+    if (!workspace) {
       return null;
     }
 
     return {
-      id: user._id.toString(),
-      name: user.name,
-      email: user.email,
-      role: user.role,
+      id: workspace._id.toString(),
+      name: workspace.name,
     };
   }
 
-  static async register(data: IRegisterRequest): Promise<IAuthResponse> {
-    const email = AuthService.normalizeEmail(data.email);
-
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      throw new ConflictError('User with this email already exists');
+  static async findAuthenticatedContext(id: string): Promise<IAuthContext | null> {
+    if (!mongoose.isValidObjectId(id)) {
+      return null;
     }
 
-    // Public registration always creates a sales account; elevated roles are provisioned separately.
-    const user = await User.create({
-      name: data.name.trim(),
-      email,
-      password: data.password,
-      role: USER_ROLES.SALES,
-    });
+    const user = await User.findById(id).select('_id name email role workspaceId');
+    if (!user) {
+      return null;
+    }
 
-    const tokenPayload: IUserPayload = {
-      id: user._id.toString(),
-      email: user.email,
-      role: user.role,
-    };
-
-    const token = AuthService.generateToken(tokenPayload);
+    const workspace = await AuthService.resolveWorkspace(user.workspaceId);
+    if (!workspace) {
+      throw new UnauthorizedError('Workspace membership is unavailable');
+    }
 
     return {
       user: {
@@ -94,9 +91,77 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+        workspaceId: workspace.id,
       },
-      token,
+      workspace,
     };
+  }
+
+  static async registerWorkspace(data: IRegisterWorkspaceRequest): Promise<IAuthResponse> {
+    const email = AuthService.normalizeEmail(data.email);
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      throw new ConflictError('User with this email already exists');
+    }
+
+    const workspaceId = new mongoose.Types.ObjectId();
+    const userId = new mongoose.Types.ObjectId();
+    let workspaceCreated = false;
+    let userCreated = false;
+
+    try {
+      const workspace = await Workspace.create({
+        _id: workspaceId,
+        name: data.workspaceName.trim(),
+        createdBy: userId,
+      });
+      workspaceCreated = true;
+
+      const user = await User.create({
+        _id: userId,
+        workspaceId: workspace._id,
+        name: data.name.trim(),
+        email,
+        password: data.password,
+        role: USER_ROLES.ADMIN,
+      });
+      userCreated = true;
+
+      const tokenPayload: IUserPayload = {
+        id: user._id.toString(),
+        email: user.email,
+        role: user.role,
+      };
+      const token = AuthService.generateToken(tokenPayload);
+
+      return {
+        user: {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          workspaceId: workspace._id.toString(),
+        },
+        workspace: {
+          id: workspace._id.toString(),
+          name: workspace.name,
+        },
+        token,
+      };
+    } catch (error) {
+      if (userCreated) {
+        await User.deleteOne({ _id: userId }).catch(() => undefined);
+      }
+      if (workspaceCreated) {
+        await Workspace.deleteOne({ _id: workspaceId }).catch(() => undefined);
+      }
+
+      if (isDuplicateKeyError(error)) {
+        throw new ConflictError('User with this email already exists');
+      }
+      throw error;
+    }
   }
 
   static async login(data: ILoginRequest): Promise<IAuthResponse> {
@@ -112,6 +177,11 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
+    const workspace = await AuthService.resolveWorkspace(user.workspaceId);
+    if (!workspace) {
+      throw new UnauthorizedError('Workspace membership is unavailable');
+    }
+
     const tokenPayload: IUserPayload = {
       id: user._id.toString(),
       email: user.email,
@@ -126,7 +196,9 @@ export class AuthService {
         name: user.name,
         email: user.email,
         role: user.role,
+        workspaceId: workspace.id,
       },
+      workspace,
       token,
     };
   }

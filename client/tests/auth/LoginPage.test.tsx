@@ -70,6 +70,7 @@ describe('LoginPage', () => {
     expect(useAuthStore.getState()).toMatchObject({
       isAuthenticated: true,
       user: auth.user,
+      workspace: auth.workspace,
       token: auth.token,
     });
   });

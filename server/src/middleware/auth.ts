@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AuthService } from '../services';
 import { asyncHandler, UnauthorizedError, ForbiddenError } from '../utils';
-import { IAuthenticatedUser } from '../interfaces';
+import { IAuthenticatedUser, IWorkspaceSummary } from '../interfaces';
 import { UserRole } from '../constants';
 
 // Extend Express Request
@@ -9,6 +9,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: IAuthenticatedUser;
+      workspace?: IWorkspaceSummary;
     }
   }
 }
@@ -32,14 +33,15 @@ export const authenticate = asyncHandler(
       throw new UnauthorizedError('Invalid or expired token');
     }
 
-    // Always resolve the user and role from the database so deleted users are rejected
-    // and role changes take effect immediately rather than trusting stale token claims.
-    const user = await AuthService.findAuthenticatedUser(userId);
-    if (!user) {
+    // Always resolve the current user, role and workspace membership from the database so
+    // deleted users, role changes and unavailable workspaces take effect immediately.
+    const context = await AuthService.findAuthenticatedContext(userId);
+    if (!context) {
       throw new UnauthorizedError('Invalid or expired token');
     }
 
-    req.user = user;
+    req.user = context.user;
+    req.workspace = context.workspace;
     next();
   }
 );
@@ -48,6 +50,9 @@ export const authorize = (...roles: UserRole[]) => {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user) {
       throw new UnauthorizedError('Authentication required');
+    }
+    if (!req.workspace) {
+      throw new UnauthorizedError('Workspace membership is unavailable');
     }
     if (!roles.includes(req.user.role)) {
       throw new ForbiddenError('You do not have permission to perform this action');

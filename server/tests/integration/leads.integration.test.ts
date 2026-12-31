@@ -3,24 +3,41 @@ import { Lead } from '../../src/models';
 import { USER_ROLES } from '../../src/constants';
 import { api, bearer, expectErrorEnvelope, expectSuccessEnvelope } from '../helpers/api';
 import { setupIntegrationDatabase } from '../helpers/database';
-import { seedLead, seedUser, SeededUser } from '../helpers/fixtures';
+import {
+  LeadSeedOptions,
+  SeededUser,
+  SeededWorkspace,
+  seedLead,
+  seedUser,
+  seedWorkspaceWithAdmin,
+} from '../helpers/fixtures';
 
 const MISSING_ID = '0123456789abcdef01234567';
 
 setupIntegrationDatabase();
 
 /**
- * Current Phase 3A tests exercise role permissions on the existing global lead collection.
- * Workspace-scoped visibility and ownership tests are intentionally deferred to Phase 4
- * (see tests/README.md) rather than asserting global visibility as a permanent requirement.
+ * Phase 4A scopes these CRUD, filtering and pagination tests to one workspace.
+ * Cross-workspace and same-workspace sales isolation are covered in workspace.integration.test.ts.
  */
 describe('lead management', () => {
+  let workspace: SeededWorkspace;
   let sales: SeededUser;
   let admin: SeededUser;
 
+  const seedWorkspaceLead = (options: Partial<LeadSeedOptions> = {}) =>
+    seedLead({
+      workspaceId: workspace.id,
+      createdBy: admin.id,
+      assignedTo: sales.id,
+      ...options,
+    });
+
   beforeEach(async () => {
-    sales = await seedUser({ role: USER_ROLES.SALES });
-    admin = await seedUser({ role: USER_ROLES.ADMIN });
+    const seeded = await seedWorkspaceWithAdmin();
+    workspace = seeded.workspace;
+    admin = seeded.admin;
+    sales = await seedUser({ workspaceId: workspace.id, role: USER_ROLES.SALES });
   });
 
   it('supports create, read, update and administrator delete', async () => {
@@ -98,7 +115,7 @@ describe('lead management', () => {
   });
 
   it('forbids sales users from deleting leads', async () => {
-    const lead = await seedLead();
+    const lead = await seedWorkspaceLead();
 
     const response = await api().delete(`/api/leads/${lead.id}`).set(bearer(sales.token));
 
@@ -191,7 +208,7 @@ describe('lead management', () => {
     expect(invalidCreateSource.status).toBe(400);
     expectErrorEnvelope(invalidCreateSource.body, 'Validation failed');
 
-    const lead = await seedLead();
+    const lead = await seedWorkspaceLead();
     const invalidUpdateStatus = await api()
       .put(`/api/leads/${lead.id}`)
       .set(bearer(sales.token))
@@ -212,7 +229,7 @@ describe('lead management', () => {
     const seeded = [];
     for (let index = 0; index < 5; index += 1) {
       seeded.push(
-        await seedLead({
+        await seedWorkspaceLead({
           name: `Pagination Lead ${index}`,
           createdAt: new Date(base + index * 60_000),
         })
@@ -240,9 +257,9 @@ describe('lead management', () => {
   });
 
   it('sorts by createdAt in latest and oldest order', async () => {
-    const oldest = await seedLead({ name: 'Oldest Lead', createdAt: new Date('2026-01-01T00:00:00.000Z') });
-    const middle = await seedLead({ name: 'Middle Lead', createdAt: new Date('2026-01-02T00:00:00.000Z') });
-    const newest = await seedLead({ name: 'Newest Lead', createdAt: new Date('2026-01-03T00:00:00.000Z') });
+    const oldest = await seedWorkspaceLead({ name: 'Oldest Lead', createdAt: new Date('2026-01-01T00:00:00.000Z') });
+    const middle = await seedWorkspaceLead({ name: 'Middle Lead', createdAt: new Date('2026-01-02T00:00:00.000Z') });
+    const newest = await seedWorkspaceLead({ name: 'Newest Lead', createdAt: new Date('2026-01-03T00:00:00.000Z') });
 
     const latest = await api()
       .get('/api/leads')
@@ -268,10 +285,10 @@ describe('lead management', () => {
   });
 
   it('combines status and source filters', async () => {
-    const matchingA = await seedLead({ name: 'Matching A', status: 'new', source: 'website' });
-    await seedLead({ name: 'Matching B', status: 'new', source: 'referral' });
-    await seedLead({ name: 'Non Matching', status: 'won', source: 'website' });
-    const matchingB = await seedLead({ name: 'Matching C', status: 'new', source: 'website' });
+    const matchingA = await seedWorkspaceLead({ name: 'Matching A', status: 'new', source: 'website' });
+    await seedWorkspaceLead({ name: 'Matching B', status: 'new', source: 'referral' });
+    await seedWorkspaceLead({ name: 'Non Matching', status: 'won', source: 'website' });
+    const matchingB = await seedWorkspaceLead({ name: 'Matching C', status: 'new', source: 'website' });
 
     const response = await api()
       .get('/api/leads')
@@ -286,15 +303,15 @@ describe('lead management', () => {
   });
 
   it('searches literally and case-insensitively without treating patterns as regex', async () => {
-    const alice = await seedLead({
+    const alice = await seedWorkspaceLead({
       name: 'Alice Regex [VIP] (test)',
       email: 'alice.regex@example.test',
     });
-    const dave = await seedLead({
+    const dave = await seedWorkspaceLead({
       name: 'Dave DotStar .*',
       email: 'dave.dotstar@example.test',
     });
-    await seedLead({ name: 'Bob Builder', email: 'bob@example.test' });
+    await seedWorkspaceLead({ name: 'Bob Builder', email: 'bob@example.test' });
 
     const bracketSearch = await api()
       .get('/api/leads')
@@ -356,7 +373,7 @@ describe('lead management', () => {
   });
 
   it('returns an empty result set with zero total when nothing matches', async () => {
-    await seedLead({ status: 'new', source: 'website' });
+    await seedWorkspaceLead({ status: 'new', source: 'website' });
 
     const response = await api()
       .get('/api/leads')

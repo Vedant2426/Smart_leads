@@ -1,8 +1,20 @@
-import { QueryFilter, SortOrder as MongoSortOrder } from 'mongoose';
-import { Lead } from '../models';
-import { ILeadDocument, ILeadQuery, ILeadCreateRequest, ILeadUpdateRequest, PaginationMeta } from '../interfaces';
-import { PAGINATION, SEARCH, SORT_ORDER } from '../constants';
-import { BadRequestError, NotFoundError } from '../utils';
+import { QueryFilter, SortOrder as MongoSortOrder, Types } from 'mongoose';
+import { Lead, User } from '../models';
+import {
+  IAuthenticatedUser,
+  ILeadDocument,
+  ILeadQuery,
+  ILeadCreateRequest,
+  ILeadUpdateRequest,
+  PaginationMeta,
+} from '../interfaces';
+import { PAGINATION, SEARCH, SORT_ORDER, USER_ROLES } from '../constants';
+import {
+  BadRequestError,
+  NotFoundError,
+  buildLeadResourceFilter,
+  withLeadAccessScope,
+} from '../utils';
 
 interface LeadListResult {
   leads: ILeadDocument[];
@@ -12,7 +24,10 @@ interface LeadListResult {
 const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class LeadService {
-  static buildFilterQuery(query: ILeadQuery): QueryFilter<ILeadDocument> {
+  static buildFilterQuery(
+    actor: IAuthenticatedUser,
+    query: ILeadQuery
+  ): QueryFilter<ILeadDocument> {
     const filter: QueryFilter<ILeadDocument> = {};
 
     if (query.status) {
@@ -31,7 +46,7 @@ export class LeadService {
       }
     }
 
-    return filter;
+    return withLeadAccessScope(actor, filter);
   }
 
   static buildSortQuery(sort?: string): Record<string, MongoSortOrder> {
@@ -41,7 +56,26 @@ export class LeadService {
     return { createdAt: -1 }; // default latest
   }
 
-  static async getAll(query: ILeadQuery): Promise<LeadListResult> {
+  private static async resolveAssignee(
+    actor: IAuthenticatedUser,
+    assigneeId: string
+  ): Promise<Types.ObjectId> {
+    const assignee = await User.findOne({
+      _id: assigneeId,
+      workspaceId: new Types.ObjectId(actor.workspaceId),
+    }).select('_id');
+
+    if (!assignee) {
+      throw new BadRequestError('Assignee must belong to this workspace');
+    }
+
+    return assignee._id;
+  }
+
+  static async getAll(
+    actor: IAuthenticatedUser,
+    query: ILeadQuery
+  ): Promise<LeadListResult> {
     const requestedPage = Number.isFinite(query.page)
       ? Math.floor(query.page as number)
       : PAGINATION.DEFAULT_PAGE;
@@ -52,7 +86,7 @@ export class LeadService {
     const limit = Math.min(Math.max(requestedLimit, 1), PAGINATION.MAX_LIMIT);
     const skip = (page - 1) * limit;
 
-    const filter = LeadService.buildFilterQuery(query);
+    const filter = LeadService.buildFilterQuery(actor, query);
     const sortQuery = LeadService.buildSortQuery(query.sort);
 
     const [leads, total] = await Promise.all([
@@ -68,16 +102,27 @@ export class LeadService {
     };
   }
 
-  static async getById(id: string): Promise<ILeadDocument> {
-    const lead = await Lead.findById(id);
+  static async getById(actor: IAuthenticatedUser, id: string): Promise<ILeadDocument> {
+    const lead = await Lead.findOne(buildLeadResourceFilter(actor, id));
     if (!lead) {
       throw new NotFoundError('Lead');
     }
     return lead;
   }
 
-  static async create(data: ILeadCreateRequest): Promise<ILeadDocument> {
+  static async create(
+    actor: IAuthenticatedUser,
+    data: ILeadCreateRequest
+  ): Promise<ILeadDocument> {
+    const assignedTo =
+      actor.role === USER_ROLES.ADMIN && data.assignedTo !== undefined
+        ? await LeadService.resolveAssignee(actor, data.assignedTo)
+        : new Types.ObjectId(actor.id);
+
     return Lead.create({
+      workspaceId: new Types.ObjectId(actor.workspaceId),
+      createdBy: new Types.ObjectId(actor.id),
+      assignedTo,
       name: data.name.trim(),
       email: data.email.trim().toLowerCase(),
       ...(data.status !== undefined ? { status: data.status } : {}),
@@ -85,27 +130,37 @@ export class LeadService {
     });
   }
 
-  static async update(id: string, data: ILeadUpdateRequest): Promise<ILeadDocument> {
-    const allowedUpdates: ILeadUpdateRequest = {};
+  static async update(
+    actor: IAuthenticatedUser,
+    id: string,
+    data: ILeadUpdateRequest
+  ): Promise<ILeadDocument> {
+    const allowedUpdates: Record<string, unknown> = {};
     if (data.name !== undefined) {
-      allowedUpdates.name = data.name.trim();
+      allowedUpdates['name'] = data.name.trim();
     }
     if (data.email !== undefined) {
-      allowedUpdates.email = data.email.trim().toLowerCase();
+      allowedUpdates['email'] = data.email.trim().toLowerCase();
     }
     if (data.status !== undefined) {
-      allowedUpdates.status = data.status;
+      allowedUpdates['status'] = data.status;
     }
     if (data.source !== undefined) {
-      allowedUpdates.source = data.source;
+      allowedUpdates['source'] = data.source;
+    }
+    if (actor.role === USER_ROLES.ADMIN && data.assignedTo !== undefined) {
+      allowedUpdates['assignedTo'] = await LeadService.resolveAssignee(
+        actor,
+        data.assignedTo
+      );
     }
 
     if (Object.keys(allowedUpdates).length === 0) {
       throw new BadRequestError('No valid fields to update');
     }
 
-    const lead = await Lead.findByIdAndUpdate(
-      id,
+    const lead = await Lead.findOneAndUpdate(
+      buildLeadResourceFilter(actor, id),
       { $set: allowedUpdates },
       {
         returnDocument: 'after',
@@ -118,15 +173,18 @@ export class LeadService {
     return lead;
   }
 
-  static async delete(id: string): Promise<void> {
-    const lead = await Lead.findByIdAndDelete(id);
+  static async delete(actor: IAuthenticatedUser, id: string): Promise<void> {
+    const lead = await Lead.findOneAndDelete(buildLeadResourceFilter(actor, id));
     if (!lead) {
       throw new NotFoundError('Lead');
     }
   }
 
-  static async getFilteredForExport(query: ILeadQuery): Promise<ILeadDocument[]> {
-    const filter = LeadService.buildFilterQuery(query);
+  static async getFilteredForExport(
+    actor: IAuthenticatedUser,
+    query: ILeadQuery
+  ): Promise<ILeadDocument[]> {
+    const filter = LeadService.buildFilterQuery(actor, query);
     const sortQuery = LeadService.buildSortQuery(query.sort);
     return Lead.find(filter).sort(sortQuery).limit(PAGINATION.MAX_EXPORT_ROWS);
   }

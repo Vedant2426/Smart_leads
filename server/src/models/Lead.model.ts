@@ -4,6 +4,23 @@ import { LEAD_STATUS, LEAD_SOURCE } from '../constants';
 
 const leadSchema = new Schema<ILeadDocument>(
   {
+    workspaceId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Workspace',
+      required: [true, 'Workspace is required'],
+      immutable: true,
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Creator is required'],
+      immutable: true,
+    },
+    assignedTo: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Assignee is required'],
+    },
     name: {
       type: String,
       required: [true, 'Name is required'],
@@ -39,10 +56,17 @@ const leadSchema = new Schema<ILeadDocument>(
   }
 );
 
-// Index for search performance
+// Existing indexes retained for compatibility.
 leadSchema.index({ name: 'text', email: 'text' });
 leadSchema.index({ status: 1 });
 leadSchema.index({ source: 1 });
 leadSchema.index({ createdAt: -1 });
+
+// Workspace-scoped listing and administrator queries sort by createdAt.
+leadSchema.index({ workspaceId: 1, createdAt: -1 });
+// Sales listing and counts filter by workspace and current assignee, then sort by createdAt.
+leadSchema.index({ workspaceId: 1, assignedTo: 1, createdAt: -1 });
+// Combined workspace-scoped status/source filters.
+leadSchema.index({ workspaceId: 1, status: 1, source: 1 });
 
 export const Lead = mongoose.model<ILeadDocument>('Lead', leadSchema);

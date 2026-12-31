@@ -2,3 +2,8 @@ export { AppError, NotFoundError, UnauthorizedError, ForbiddenError, BadRequestE
 export { asyncHandler } from './asyncHandler';
 export { sendSuccess, sendPaginated, sendError } from './response';
 export { redactSensitiveText, formatErrorForLog } from './redact';
+export {
+  buildLeadAccessFilter,
+  withLeadAccessScope,
+  buildLeadResourceFilter,
+} from './access';

@@ -4,13 +4,18 @@ import { z } from 'zod';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Mail, Lock, User, Zap, ArrowRight } from 'lucide-react';
+import { Building2, Mail, Lock, User, Zap, ArrowRight } from 'lucide-react';
 import { authService } from '../services/authService';
 import { useAuthStore } from '../store/authStore';
 import { extractErrorMessage } from '../utils/errorUtils';
 import type { RegisterCredentials } from '../types';
 
 const registerSchema = z.object({
+  workspaceName: z
+    .string()
+    .trim()
+    .min(2, 'Workspace name must be at least 2 characters')
+    .max(100, 'Workspace name must be at most 100 characters'),
   name: z
     .string()
     .trim()
@@ -45,8 +50,8 @@ export const RegisterPage: React.FC = () => {
   const registerMutation = useMutation({
     mutationFn: authService.register,
     onSuccess: (data) => {
-      setAuth(data.user, data.token);
-      toast.success('Account created!');
+      setAuth(data.user, data.token, data.workspace);
+      toast.success('Workspace created!');
       navigate('/dashboard');
     },
     onError: (error: unknown) => {
@@ -147,7 +152,7 @@ export const RegisterPage: React.FC = () => {
               Create an account
             </h2>
             <p className="text-sm" style={{ color: 'var(--text-2)' }}>
-              Get started with Smart Leads Dashboard
+              Create your workspace and administrator account
             </p>
           </div>
 
@@ -156,6 +161,33 @@ export const RegisterPage: React.FC = () => {
               onSubmit={handleSubmit((d) => registerMutation.mutate(d))}
               className="space-y-5"
             >
+              <div>
+                <label
+                  htmlFor="reg-workspace"
+                  className="block text-sm font-medium mb-1.5"
+                  style={{ color: 'var(--text-2)' }}
+                >
+                  Workspace name
+                </label>
+                <div className="relative">
+                  <Building2
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                    style={{ color: 'var(--text-3)' }}
+                  />
+                  <input
+                    id="reg-workspace"
+                    {...register('workspaceName')}
+                    className="input pl-9"
+                    placeholder="Acme Inc."
+                  />
+                </div>
+                {errors.workspaceName && (
+                  <p className="text-red-500 text-xs mt-1.5">
+                    {errors.workspaceName.message}
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label
                   htmlFor="reg-name"
@@ -241,10 +273,10 @@ export const RegisterPage: React.FC = () => {
                 className="btn btn-primary w-full mt-2"
               >
                 {registerMutation.isPending ? (
-                  'Creating account…'
+                  'Creating workspace…'
                 ) : (
                   <>
-                    Create Account <ArrowRight className="w-4 h-4" />
+                    Create Workspace <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
