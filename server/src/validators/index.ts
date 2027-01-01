@@ -24,3 +24,9 @@ export {
   type ValidateInvitationBody,
   type AcceptInvitationBody,
 } from './invitation.validator';
+export {
+  dashboardOverviewSchema,
+  DASHBOARD_RANGES,
+  type DashboardOverviewQuery,
+  type DashboardRange,
+} from './dashboard.validator';
