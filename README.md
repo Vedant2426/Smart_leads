@@ -1,332 +1,140 @@
-# Smart Leads Dashboard
+# Smart Leads
 
-GitHub Repository: https://github.com/Vedant2426/Smart_leads
+A CRM for sales teams to assign leads, track follow-ups and see which channels bring in new business. Each team has its own workspace. Admins see the full pipeline, while sales reps see the leads assigned to them.
 
-A production-grade full-stack CRM-style Lead Management Dashboard built using the MERN stack with TypeScript. The application provides secure authentication, role-based access control, advanced lead filtering, pagination, CSV export functionality, and a responsive dashboard UI designed with scalable architecture and clean engineering practices.
+**[Try the live demo](https://smartleads-vedant.vercel.app/)** · [Run locally](#run-locally) · [API](#api) · [Deployment](#deployment)
 
----
+![Smart Leads dashboard with period comparisons, lead volume, sources and recent assignments](client/public/showcase/dashboard.webp)
 
-# Deployment
+## Try both roles
 
-The frontend targets Vercel, the API runs on Render, and MongoDB Atlas stores
-workspace data. See [production setup](#production-setup) for the hosting settings.
+Choose **Try admin demo** or **Try sales demo** on the landing page. Each session starts with a separate workspace containing four fictional team members and 90 leads. No signup is required.
 
----
+- **Admin** — Reassign a lead, filter by status and export the results. The demo team roster is read-only.
+- **Sales** — Create a lead and update its status. Check how the dashboard reflects your assigned pipeline.
 
-# Features
+Use fictional data only. Refreshing the tab restores a valid session. **End demo** ends access and starts cleanup. Sessions expire after 30 minutes by default, even if the tab is closed. [Demo lifecycle and capacity limits](server/docs/demo-workspaces.md)
 
-## Authentication & Authorization
-- JWT-based Authentication
-- Secure Login & Registration
-- Password Hashing using bcrypt
-- Protected Routes
-- Role-Based Access Control (Admin / Sales)
+<details>
+<summary>Preview lead management and the team roster</summary>
 
-## Leads Management
-- Create Lead
-- View Leads
-- Update Lead
-- Delete Lead (Admin Only)
-- View Single Lead Details
+![Lead search and editing panel with status and assignment controls](client/public/showcase/leads.webp)
 
-## Advanced Filtering & Search
-- Filter by Status
-- Filter by Source
-- Search by Name or Email
-- Sorting (Latest / Oldest)
-- Debounced Search
-- Combined Filters Support
+![Team roster with member roles and membership status](client/public/showcase/team.webp)
 
-## Pagination
-- Backend Pagination
-- Frontend Pagination Controls
-- Optimized Database Queries using skip & limit
+</details>
 
-## CSV Export
-- Export Filtered Leads to CSV
-- Downloadable CSV Reports
+## How it works
 
-## Frontend Features
-- Responsive Dashboard UI
-- Reusable Components
-- Loading States
-- Error States
-- Empty States
-- Form Validation
-- Protected Routing
+Registering a workspace creates its first administrator. Admins can invite sales reps by sharing an invitation link and revoke outstanding invitations. These permissions apply to regular workspaces.
 
-## Engineering Features
-- RESTful API Architecture
-- Centralized Error Handling
-- Clean Folder Structure
-- TypeScript Strict Typing
-- Environment Variable Configuration
-- Docker Support
+| Action | Admin | Sales rep |
+|---|---|---|
+| View analytics, search leads and export CSV | Entire workspace | Assigned leads only |
+| Create a lead | Choose an assignee | Assigned to self |
+| Edit a lead | Any workspace lead | Assigned leads only |
+| Reassign or delete a lead | Yes | No |
+| View members and manage invitations | Yes | No |
 
----
+**Dashboard.** Compare the last 7, 30 or 90 days with the prior period, or view all time. The dashboard groups leads by creation date and counts their current status. For example, a lead created in March and won in April counts as converted among leads created in March. All-time results omit the prior-period comparison.
 
-# Tech Stack
+**Lead management.** Search by name or email, combine source and status filters, and sort by creation date. The API paginates results and applies the same access rules to CSV exports. Exports have a row limit and neutralize spreadsheet formula prefixes.
 
-## Frontend
-- React
-- TypeScript
-- TailwindCSS
-- React Router DOM
-- Axios
-- TanStack Query
-- Zustand
-- React Hook Form
-- Zod
+## Architecture
 
-## Backend
-- Node.js
-- Express.js
-- TypeScript
-- MongoDB
-- Mongoose
-- JWT Authentication
-- bcryptjs
-
-## Deployment & DevOps
-- Vercel
-- Render
-- MongoDB Atlas
-- Docker
-- Docker Compose
-
----
-
-# Architecture
-
-The project follows a scalable full-stack architecture with clear separation of concerns.
-
-## Backend Architecture
-- Controllers handle request/response logic
-- Services manage business logic
-- Middleware handles authentication and authorization
-- Validators manage request validation
-- MongoDB models handle database interactions
-- Centralized error handling ensures consistent API responses
-
-## Frontend Architecture
-- React Query manages server state
-- Zustand manages authentication state
-- Reusable UI components improve scalability
-- Services layer centralizes API communication
-- Custom hooks improve code reusability
-- Protected routes handle authorization logic
-
----
-
-# Folder Structure
-
-```txt
-Smart_leads/
-│
-├── client/
-├── server/
-├── docker-compose.yml
-├── README.md
-└── .env.example
+```mermaid
+flowchart LR
+    Web["React app on Vercel"] -->|HTTPS| API["Express API on Render"]
+    API -->|Mongoose| DB[("MongoDB Atlas")]
+    API --> Cleanup["Demo cleanup"]
+    Cleanup --> DB
 ```
 
----
+- **Client** — React 19, TypeScript, Vite and Tailwind CSS. React Router handles navigation, Zustand manages sessions and TanStack Query caches server data by workspace and user. React Hook Form and Zod validate form input.
+- **API** — Node.js, Express and TypeScript. Middleware verifies JWTs and validates requests. Services scope queries to the authenticated workspace and apply sales assignment rules. MongoDB aggregation produces the dashboard metrics.
+- **Sessions** — Demo credentials stay in the current tab's session storage, separate from permanent login state. The API checks demo expiry independently of the cleanup schedule.
 
-# Setup and release
+## Run locally
 
-Use Node.js **22.22.1** (`.nvmrc`; both projects require ≥22.12.0). `server/`
-and `client/` are independent npm projects. Run `npm ci` in each directory.
+Use Node.js 22.22.1 (pinned in `.nvmrc`) and npm. Run each command block from the repository root.
 
-## Local development
-
-1. Copy `server/.env.example` to `server/.env` and `client/.env.example` to
-   `client/.env` only if those files do not exist. Generate a private random
-   `JWT_SECRET` (at least 32 characters) with a password manager. Never commit it.
-2. In `server/`, run `npm run db:start` for isolated local MongoDB. Keep it
-   running and start `npm run dev` in another terminal in `server/`.
-3. In `client/`, run `npm run dev`. Open `http://localhost:5173`. Vite proxies
-   `/api` to the API on port 5000. Keep `CORS_ORIGIN` and required `FRONTEND_URL`
-   aligned with the browser URL. Use only local development databases.
-
-## Automated testing
-
-In each project run `npm ci`, `npm run build`, `npm run lint` and `npm test`.
-No private env files are needed. Vitest pins the browser API to same-origin
-`/api` with strict MSW handlers. Server tests use isolated MongoDB; the first
-run may need to download its binary.
-
-## Production setup
-
-Use `Vedant2426/Smart_leads` on GitHub, production branch `main`. Confirm
-auto-deployment settings **before connecting or pushing**. Record the new
-Vercel project's stable production domain and confirm the existing Render
-service's public hostname. Replace all `<...>` placeholders below. Do not
-commit `.env` files or copy server settings into Vercel.
-
-| Setting | Vercel (new frontend project) | Render (existing web service) |
-|---|---|---|
-| Root directory | `client` | `server` |
-| Framework / runtime | Vite, Node.js 22.22.1 (`client/.nvmrc`) | Node.js, `NODE_VERSION=22.22.1` |
-| Install command | `npm ci --include=dev` | Included in build command |
-| Build command | `npm run build` | `npm ci --include=dev && npm run build` |
-| Output | `dist` | `dist/server.js` |
-| Start command | None (static files) | `npm start` (`node dist/server.js`) |
-| Health check | `/` | `/api/health/ready` |
-
-Both packages require Node ≥22.12.0, pinned to 22.22.1 for hosting. Verify
-the effective version in build logs. Keep development dependencies during the
-build for TypeScript and Vite.
-
-### MongoDB Atlas
-
-Use the existing cluster and intended database. Confirm the database user
-has scoped read/write and index creation permissions. Allow the Render
-service's outbound IP ranges in Atlas Network Access. Use Atlas's driver
-connection string with TLS, percent-encoded credentials and the database
-name before the query string, for example
-`mongodb+srv://<user>:<encoded-password>@<cluster-host>/<database>?retryWrites=true&w=majority`.
-Store the complete URI only in Render. Check existing workspace mappings
-and required unique indexes before traffic; see
-[workspace migration](server/docs/workspace-migration.md) and
-[demo limits and indexes](server/docs/demo-workspaces.md).
-
-### Render environment
-
-| Variable | Production value |
-|---|---|
-| `NODE_VERSION` | `22.22.1` |
-| `NODE_ENV` | `production` |
-| `PORT` | Render-provided; do not override |
-| `MONGODB_URI` | `<private Atlas URI including database>` |
-| `JWT_SECRET` | `<private high-entropy secret of at least 32 characters>`; preserve the existing secure value to keep sessions valid |
-| `JWT_EXPIRES_IN` | `7d` |
-| `FRONTEND_URL` | `https://<project>.vercel.app` (required for invitation links) |
-| `CORS_ORIGIN` | `https://<project>.vercel.app` (exact browser origin) |
-| `DEMO_ENABLED` | `false` by default; set `true` to allow public demo starts after checking capacity |
-| `DEMO_DURATION_MINUTES` | `30` |
-| `DEMO_MAX_ACTIVE_WORKSPACES` | `20` |
-| `DEMO_MAX_LEADS_PER_WORKSPACE` | `150` |
-| `DEMO_RATE_LIMIT_MAX` | `5` attempts per IP per process |
-| `DEMO_RATE_LIMIT_WINDOW_MINUTES` | `15` |
-
-Use the same canonical HTTPS origin for both frontend URLs, without a path,
-wildcard or trailing slash. For a custom domain replace both values. Arbitrary
-preview domains are not allowed by this single-origin policy. Production
-trusts one reverse proxy; verify client IP forwarding before enabling demos.
-
-The server validates configuration and connects to MongoDB **before** listening
-on `PORT`. `/api/health` tests liveness; `/api/health/ready` checks the database
-connection, not indexes. For a failed service, check the deployed revision,
-build output and first redacted startup error before changing settings.
-
-### Vercel environment and routing
-
-Set `VITE_API_BASE_URL=https://<render-service>.onrender.com/api` in the
-Production environment. The previously documented service hostname is
-`smart-leads-2eo6.onrender.com`; verify it in Render before use. `/api` alone
-is for a local proxy, not this split deployment. Omit `VITE_DEMO_DURATION_MINUTES`
-for neutral copy or set it to the server's duration (`30`). Both settings
-are public build-time values; rebuild after changing them.
-
-`client/vercel.json` serves `/` via the built index and rewrites the six
-other application paths to it, preserving invitation query parameters.
-Static files and `/api` are outside those rules. Keep the paths aligned with
-`client/src/App.tsx`. On an authorized deployment, check direct navigation
-and refresh, fresh invitation links, sign-in, and browser access to `Date`
-and `Retry-After`. Keep invitation URLs out of logs and support reports.
-
-## Optional Docker Compose
-
-Use the root `.env.example` for Compose only. Create a private root `.env`
-with a generated `JWT_SECRET` and `FRONTEND_URL` (`http://localhost` for local
-port 80). `CORS_ORIGIN` defaults to that origin. Run `docker compose up --build`
-from the repository root. Only Nginx publishes a port. It serves the SPA and
-proxies `/api` to the internal server; MongoDB uses a private network volume.
-For a public installation use HTTPS, secure the database and verify proxy
-trust and forwarding again if another load balancer is added.
-
----
-
-# API Endpoints
-
-## Authentication
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | /api/auth/register-workspace | Create Workspace and Administrator Account |
-| POST | /api/auth/login | Login User |
-| GET | /api/auth/profile | Get Current User and Workspace |
-
-Legacy `POST /api/auth/register` is disabled (`410 Gone`) to prevent unscoped public sales accounts.
-See `server/docs/workspace-migration.md` for legacy record migration guidance.
-
----
-
-## Leads
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | /api/leads | Fetch Leads |
-| GET | /api/leads/:id | Fetch Single Lead |
-| POST | /api/leads | Create Lead |
-| PUT | /api/leads/:id | Update Lead |
-| DELETE | /api/leads/:id | Delete Lead |
-| GET | /api/leads/export/csv | Export Leads CSV |
-
----
-
-# Query Parameters
-
-## Leads Filtering Example
-
-```txt
-/api/leads?status=qualified&source=website&search=rahul&sort=latest&page=1
+```bash
+npm --prefix server ci
+npm --prefix client ci
+[ -e server/.env ] || cp server/.env.example server/.env
+[ -e client/.env ] || cp client/.env.example client/.env
 ```
 
-Supported Parameters:
+Set `JWT_SECRET` in `server/.env` to a private random value of at least 32 characters. Keep the local MongoDB URI from [server/.env.example](server/.env.example). Set `DEMO_ENABLED=true` to try demos locally. Keep `VITE_API_BASE_URL=/api` in [the client configuration](client/.env.example) so Vite proxies requests to port 5000.
 
-| Parameter | Description |
+Start each process in a separate terminal. Wait for MongoDB to start before launching the API.
+
+| Terminal | Command |
 |---|---|
-| status | Filter by lead status |
-| source | Filter by lead source |
-| search | Search by name/email |
-| sort | latest / oldest |
-| page | Pagination page |
+| Local MongoDB | `npm --prefix server run db:start` |
+| Express API | `npm --prefix server run dev` |
+| Vite frontend | `npm --prefix client run dev` |
 
----
+Open [localhost:5173](http://localhost:5173). If you change the frontend origin, update both `FRONTEND_URL` and `CORS_ORIGIN` in the server environment.
 
-# RBAC Roles
+## Tests
 
-All roles are scoped to the authenticated user's workspace.
+After installing dependencies, run the following from the repository root.
 
-| Role | Permissions |
+```bash
+for app in client server; do
+  npm --prefix "$app" run build &&
+  npm --prefix "$app" run lint &&
+  npm --prefix "$app" test || break
+done
+```
+
+| Suite | Tools | Tests passed in the cleanup run | Test files |
+|---|---|---:|---:|
+| [Client](client/tests/) | Vitest, Testing Library, MSW | 109 | 18 |
+| [Server](server/tests/) | Vitest, Supertest, mongodb-memory-server | 157 | 19 |
+| **Total** | | **266** | **37** |
+
+The client tests intercept requests to `/api`. Server tests use isolated MongoDB instances and may download a MongoDB binary on the first run. Neither suite needs production credentials.
+
+## API
+
+All paths below start with `/api`. Protected requests use `Authorization: Bearer <token>`.
+
+| Resource | Routes |
 |---|---|
-| Admin | Workspace-scoped full CRUD and CSV export, including Delete and lead assignment |
-| Sales | Create leads assigned to self; read/update/export only leads currently assigned to self |
+| Liveness and database readiness | `GET /health`, `GET /health/ready` |
+| Workspace signup and login | `POST /auth/register-workspace`, `POST /auth/login` |
+| Current user and workspace | `GET /auth/profile` |
+| Demo sessions | `POST /demo/start`, `POST /demo/end` |
+| Analytics | `GET /dashboard/overview?range=30d` |
+| List and create leads | `GET /leads`, `POST /leads` |
+| Individual leads | `GET /leads/:id`, `PUT /leads/:id`, `DELETE /leads/:id` |
+| Filtered CSV | `GET /leads/export/csv` |
+| Team roster | `GET /workspace/members` |
+| Manage invitations | `POST /invitations`, `GET /invitations`, `DELETE /invitations/:id` |
+| Validate and accept an invitation | `POST /invitations/validate`, `POST /invitations/accept` |
+
+The legacy `POST /api/auth/register` endpoint returns `410 Gone`. Sales reps join through invitations. See [invitation consistency](server/docs/invitation-consistency.md) and [workspace migration](server/docs/workspace-migration.md).
+
+## Deployment
+
+| Setting | Vercel | Render |
+|---|---|---|
+| Root | `client` | `server` |
+| Install and build | `npm ci --include=dev` then `npm run build` | `npm ci --include=dev && npm run build` |
+| Output or start command | `dist` | `npm start` |
+| Check | `/` | `/api/health/ready` |
+
+1. **Atlas** — Give the API user read/write access to the application database, including index creation. Allow the Render service's outbound IP ranges. Include the database name in the connection URI and percent-encode reserved characters in credentials.
+2. **Render** — Set `NODE_ENV=production` and `NODE_VERSION=22.22.1`. Use Render's supplied `PORT`. Store `MONGODB_URI` and `JWT_SECRET` only on the server. Set `FRONTEND_URL` and `CORS_ORIGIN` to the same production frontend origin without a trailing slash. The API connects to MongoDB before listening. Verify indexes separately from the readiness check.
+3. **Vercel** — Set `VITE_API_BASE_URL` to the HTTPS API URL ending in `/api`. Rebuild after changing it. [Vercel rewrites](client/vercel.json) support direct links and refreshes, including invitation links. Keep secrets out of public Vite settings.
+4. **Public demos** — Demos default to disabled. Check proxy forwarding and [capacity settings](server/docs/demo-workspaces.md) before setting `DEMO_ENABLED=true`. Rate limits apply per API process. If you set `VITE_DEMO_DURATION_MINUTES`, match the server duration.
+
+### Optional Docker Compose
+
+Create a private root `.env` using [.env.example](.env.example). Set a random `JWT_SECRET` and use `http://localhost` for the local frontend origin. Run `docker compose up --build` from the repository root. Nginx serves the frontend and proxies `/api` to Express. MongoDB stays on the internal network.
 
 ---
 
-# Production Improvements Implemented
-
-- Strict TypeScript Usage
-- Centralized Error Handling
-- Modular Folder Structure
-- Reusable Components
-- Debounced Search Optimization
-- Pagination Optimization
-- Protected Routes
-- RBAC Security
-- Environment-Based Configuration
-- Dockerized Development Environment
-
----
-
-# Author
-
-Vedant Awachar
-
----
-
-# License
-
-This project was developed as part of a Full Stack Internship Assignment submission.
+**Vedant Awachar** · [Portfolio](https://vedantawachar.vercel.app/) · [GitHub](https://github.com/Vedant2426) · [LinkedIn](https://www.linkedin.com/in/vedantawachar/)
