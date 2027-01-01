@@ -6,15 +6,10 @@ A production-grade full-stack CRM-style Lead Management Dashboard built using th
 
 ---
 
-# Live Deployment
+# Deployment
 
-### Frontend
-https://smarlead.netlify.app
-
-### Backend API
-https://smart-leads-2eo6.onrender.com
-
-> Note: Backend is hosted on Render free tier, so the first API request may take a few seconds due to server cold starts.
+The frontend targets Vercel, the API runs on Render, and MongoDB Atlas stores
+workspace data. See [production setup](#production-setup) for the hosting settings.
 
 ---
 
@@ -93,7 +88,7 @@ https://smart-leads-2eo6.onrender.com
 - bcryptjs
 
 ## Deployment & DevOps
-- Netlify
+- Vercel
 - Render
 - MongoDB Atlas
 - Docker
@@ -160,35 +155,85 @@ No private env files are needed. Vitest pins the browser API to same-origin
 `/api` with strict MSW handlers. Server tests use isolated MongoDB; the first
 run may need to download its binary.
 
-## Production (separate frontend and API)
+## Production setup
 
-* **API / Render:** select root `server`, Node 22.22.1, build
-  `npm ci --include=dev && npm run build` (TypeScript needs build dependencies),
-  start `npm start` (`node dist/server.js`). Set `NODE_ENV=production` at runtime.
-  Leave `PORT` to the provider. Use `/api/health/ready` for database readiness
-  and `/api/health` for liveness. Confirm one trusted ingress hop that sets the
-  client IP; the API trusts one proxy in production.
-* **Required server settings:** supply a private `MONGODB_URI` including the
-  intended database, a distinct high-entropy `JWT_SECRET` (≥32 characters)
-  and `FRONTEND_URL` for invitation links. Set `CORS_ORIGIN` to the exact
-  frontend origin, e.g. both URLs `https://app.example.invalid` (replace with
-  the actual host; no path or trailing slash). `JWT_EXPIRES_IN` defaults to
-  `7d`. Check Atlas network access, database permissions, workspace migration
-  status and unique indexes before accepting traffic; readiness checks the
-  connection, not index creation. See `server/docs/workspace-migration.md`.
-* **Frontend / Netlify:** `netlify.toml` sets base `client`, build
-  `npm run build`, publish `dist` relative to base and SPA rewrites for the
-  current routes. Install build dependencies. Set **`VITE_API_BASE_URL` at
-  build time** to the public API including `/api`, e.g.
-  `https://api.example.invalid/api`. Rebuild after changes. No Netlify API
-  proxy is configured; `/api` alone requires a same-origin proxy. Never put
-  secrets in `VITE_*`. Keep route rewrites in sync with `client/src/App.tsx`.
-* Demos are disabled by default. Set server `DEMO_ENABLED=true` only after
-  reviewing limits in `server/.env.example` and `server/docs/demo-workspaces.md`.
-  Omit client `VITE_DEMO_DURATION_MINUTES` or match `DEMO_DURATION_MINUTES`.
-* Before pushing, confirm linked branches and auto-deploy settings. On an
-  approved preview, verify deep links and refresh, invitation acceptance,
-  allowed origin, and browser visibility of `Date` and `Retry-After`.
+Use `Vedant2426/Smart_leads` on GitHub, production branch `main`. Confirm
+auto-deployment settings **before connecting or pushing**. Record the new
+Vercel project's stable production domain and confirm the existing Render
+service's public hostname. Replace all `<...>` placeholders below. Do not
+commit `.env` files or copy server settings into Vercel.
+
+| Setting | Vercel (new frontend project) | Render (existing web service) |
+|---|---|---|
+| Root directory | `client` | `server` |
+| Framework / runtime | Vite, Node.js 22.22.1 (`client/.nvmrc`) | Node.js, `NODE_VERSION=22.22.1` |
+| Install command | `npm ci --include=dev` | Included in build command |
+| Build command | `npm run build` | `npm ci --include=dev && npm run build` |
+| Output | `dist` | `dist/server.js` |
+| Start command | None (static files) | `npm start` (`node dist/server.js`) |
+| Health check | `/` | `/api/health/ready` |
+
+Both packages require Node ≥22.12.0, pinned to 22.22.1 for hosting. Verify
+the effective version in build logs. Keep development dependencies during the
+build for TypeScript and Vite.
+
+### MongoDB Atlas
+
+Use the existing cluster and intended database. Confirm the database user
+has scoped read/write and index creation permissions. Allow the Render
+service's outbound IP ranges in Atlas Network Access. Use Atlas's driver
+connection string with TLS, percent-encoded credentials and the database
+name before the query string, for example
+`mongodb+srv://<user>:<encoded-password>@<cluster-host>/<database>?retryWrites=true&w=majority`.
+Store the complete URI only in Render. Check existing workspace mappings
+and required unique indexes before traffic; see
+[workspace migration](server/docs/workspace-migration.md) and
+[demo limits and indexes](server/docs/demo-workspaces.md).
+
+### Render environment
+
+| Variable | Production value |
+|---|---|
+| `NODE_VERSION` | `22.22.1` |
+| `NODE_ENV` | `production` |
+| `PORT` | Render-provided; do not override |
+| `MONGODB_URI` | `<private Atlas URI including database>` |
+| `JWT_SECRET` | `<private high-entropy secret of at least 32 characters>`; preserve the existing secure value to keep sessions valid |
+| `JWT_EXPIRES_IN` | `7d` |
+| `FRONTEND_URL` | `https://<project>.vercel.app` (required for invitation links) |
+| `CORS_ORIGIN` | `https://<project>.vercel.app` (exact browser origin) |
+| `DEMO_ENABLED` | `false` by default; set `true` to allow public demo starts after checking capacity |
+| `DEMO_DURATION_MINUTES` | `30` |
+| `DEMO_MAX_ACTIVE_WORKSPACES` | `20` |
+| `DEMO_MAX_LEADS_PER_WORKSPACE` | `150` |
+| `DEMO_RATE_LIMIT_MAX` | `5` attempts per IP per process |
+| `DEMO_RATE_LIMIT_WINDOW_MINUTES` | `15` |
+
+Use the same canonical HTTPS origin for both frontend URLs, without a path,
+wildcard or trailing slash. For a custom domain replace both values. Arbitrary
+preview domains are not allowed by this single-origin policy. Production
+trusts one reverse proxy; verify client IP forwarding before enabling demos.
+
+The server validates configuration and connects to MongoDB **before** listening
+on `PORT`. `/api/health` tests liveness; `/api/health/ready` checks the database
+connection, not indexes. For a failed service, check the deployed revision,
+build output and first redacted startup error before changing settings.
+
+### Vercel environment and routing
+
+Set `VITE_API_BASE_URL=https://<render-service>.onrender.com/api` in the
+Production environment. The previously documented service hostname is
+`smart-leads-2eo6.onrender.com`; verify it in Render before use. `/api` alone
+is for a local proxy, not this split deployment. Omit `VITE_DEMO_DURATION_MINUTES`
+for neutral copy or set it to the server's duration (`30`). Both settings
+are public build-time values; rebuild after changing them.
+
+`client/vercel.json` serves `/` via the built index and rewrites the six
+other application paths to it, preserving invitation query parameters.
+Static files and `/api` are outside those rules. Keep the paths aligned with
+`client/src/App.tsx`. On an authorized deployment, check direct navigation
+and refresh, fresh invitation links, sign-in, and browser access to `Date`
+and `Retry-After`. Keep invitation URLs out of logs and support reports.
 
 ## Optional Docker Compose
 
