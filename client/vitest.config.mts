@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    maxWorkers: 4,
     setupFiles: ['./tests/setup/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
     clearMocks: true,

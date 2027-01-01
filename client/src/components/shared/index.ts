@@ -1,3 +1,4 @@
+export { Brand } from './Brand';
 export { StatusBadge } from './StatusBadge';
 export { SourceBadge } from './SourceBadge';
 export { EmptyState } from './EmptyState';
