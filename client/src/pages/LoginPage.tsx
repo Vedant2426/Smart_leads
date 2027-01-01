@@ -1,11 +1,13 @@
 import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { DemoActions } from '../components/demo/DemoActions';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { authService } from '../services/authService';
-import { useAuthStore } from '../store/authStore';
+import { hasStoredAccount, useAuthStore } from '../store/authStore';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { AuthFormField } from '../components/auth/AuthFormField';
@@ -19,7 +21,8 @@ const loginSchema = z.object({
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, setAuth } = useAuthStore();
+  const { isAuthenticated, setAuth, demoNotice } = useAuthStore();
+  const [startingDemo, setStartingDemo] = useState(false);
 
   const {
     register,
@@ -32,6 +35,7 @@ export const LoginPage: React.FC = () => {
   const loginMutation = useMutation({
     mutationFn: authService.login,
     onSuccess: (data) => {
+      if (useAuthStore.getState().isAuthenticated) return;
       setAuth(data.user, data.token, data.workspace);
       navigate('/dashboard');
     },
@@ -46,19 +50,28 @@ export const LoginPage: React.FC = () => {
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
   }
+  if (demoNotice && hasStoredAccount()) {
+    return <main className="mx-auto max-w-md px-5 py-12 space-y-5">
+      <h1 className="text-section font-semibold">{demoNotice}</h1>
+      <p className="text-sm text-secondary">You’re still signed in to your account in another tab.</p>
+      <button className="btn btn-primary" onClick={() => void useAuthStore.persist.rehydrate()}>Continue to workspace</button>
+    </main>;
+  }
 
   return (
     <AuthLayout
       heading="Welcome back"
       description="Sign in to your workspace to continue managing leads."
       supporting={
-        <p>
-          Invited to a workspace? Use the invitation link sent to you instead of creating a new workspace.
-        </p>
+        <>
+          <DemoActions disabled={loginMutation.isPending} onBusy={setStartingDemo} />
+          <p className="pt-2 text-support">Already invited? Use your invitation link to join your team.</p>
+        </>
       }
     >
+      {demoNotice && <p role="status" className="mb-4 text-sm font-medium text-primary">{demoNotice}</p>}
       <form
-        onSubmit={handleSubmit((data) => loginMutation.mutate(data))}
+        onSubmit={handleSubmit((data) => { if (!startingDemo && !loginMutation.isPending) loginMutation.mutate(data); })}
         noValidate
         className="space-y-4"
       >
@@ -80,7 +93,7 @@ export const LoginPage: React.FC = () => {
         />
         <button
           type="submit"
-          disabled={loginMutation.isPending}
+          disabled={loginMutation.isPending || startingDemo}
           aria-busy={loginMutation.isPending}
           className="btn btn-primary w-full mt-2"
         >

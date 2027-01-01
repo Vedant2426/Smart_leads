@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Menu } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
+import { DemoIndicator } from '../components/demo/DemoIndicator';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -31,6 +32,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, head
 
         <div className="flex flex-col xl:flex-row">
           <div className="flex-1 min-w-0 flex flex-col">
+            <DemoIndicator />
             {header && (
               <header className="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 border-b border-divider bg-white">
                 {header}

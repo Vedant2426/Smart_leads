@@ -10,7 +10,7 @@ import type {
 } from '../types';
 
 export const leadService = {
-  async getAll(query?: LeadQuery): Promise<PaginatedResponse<Lead>> {
+  async getAll(query?: LeadQuery, signal?: AbortSignal): Promise<PaginatedResponse<Lead>> {
     const params = new URLSearchParams();
     if (query?.status) params.append('status', query.status);
     if (query?.source) params.append('source', query.source);
@@ -19,7 +19,7 @@ export const leadService = {
     if (query?.page) params.append('page', query.page.toString());
     if (query?.limit) params.append('limit', query.limit.toString());
 
-    const response = await api.get<PaginatedResponse<Lead>>(`/leads?${params.toString()}`);
+    const response = await api.get<PaginatedResponse<Lead>>(`/leads?${params.toString()}`, { signal });
     return response.data;
   },
 

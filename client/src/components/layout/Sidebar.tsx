@@ -104,10 +104,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <p className="text-xs text-muted capitalize">{user?.role ?? 'member'}</p>
           </div>
         </div>
-        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle hover:text-ink rounded-[2px] transition-colors duration-150">
+        {!workspace?.isDemo && <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle hover:text-ink rounded-[2px] transition-colors duration-150">
           <LogOut className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
           <span>Sign out</span>
-        </button>
+        </button>}
       </div>
     </div>
   );

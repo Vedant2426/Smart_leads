@@ -1,6 +1,8 @@
 export interface WorkspaceSummary {
   id: string;
   name: string;
+  isDemo?: boolean;
+  demoExpiresAt?: string;
 }
 
 export interface User {

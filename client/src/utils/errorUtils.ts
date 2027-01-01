@@ -13,6 +13,9 @@ export const extractErrorMessage = (error: unknown, fallback = 'An unexpected er
   // Axios error with response data
   if (isAxiosError(error)) {
     const data = error.response?.data as ApiErrorResponse | undefined;
+    if (error.response?.status === 429 && data?.message?.startsWith('Demo lead limit reached')) {
+      return 'This temporary workspace has reached its lead limit. An administrator can delete a lead to make room.';
+    }
 
     // Validation errors (array of field errors)
     if (data?.data && Array.isArray(data.data)) {

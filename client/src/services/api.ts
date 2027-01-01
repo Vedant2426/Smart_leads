@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { useAuthStore } from '../store/authStore';
+import { demoRemaining, useAuthStore } from '../store/authStore';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -15,7 +15,12 @@ export const api = axios.create({
 // Request interceptor — reads token from Zustand store (single source of truth)
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = useAuthStore.getState().token;
+    const session = useAuthStore.getState();
+    const { token } = session;
+    if (token && session.workspace?.isDemo && !demoRemaining(session)) {
+      session.finishDemo(token);
+      throw new axios.CanceledError('Demo ended');
+    }
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -27,12 +32,21 @@ api.interceptors.request.use(
 
 // Response interceptor — handles 401 by clearing auth state
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const sent = response.config.headers.Authorization;
+    const { token } = useAuthStore.getState();
+    if ((sent || token) && sent !== `Bearer ${token}`) throw new axios.CanceledError('Session changed');
+    return response;
+  },
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      const { logout, isAuthenticated, token } = useAuthStore.getState();
+      const { logout, isAuthenticated, token, workspace, finishDemo } = useAuthStore.getState();
       // Only redirect if user was previously authenticated (avoid redirect loops)
-      if (isAuthenticated && error.config?.headers.Authorization === `Bearer ${token}`) {
+      if (isAuthenticated && token && error.config?.headers.Authorization === `Bearer ${token}`) {
+        if (workspace?.isDemo) {
+          finishDemo(token);
+          return Promise.reject(new axios.CanceledError('Demo ended'));
+        }
         logout();
         window.location.href = '/login';
       }

@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 interface TeamHeaderProps {
   activeCount: number | undefined;
   isLoading: boolean;
-  onInvite: () => void;
+  onInvite?: () => void;
 }
 
 export const TeamHeader: React.FC<TeamHeaderProps> = ({ activeCount, isLoading, onInvite }) => (
@@ -19,11 +19,11 @@ export const TeamHeader: React.FC<TeamHeaderProps> = ({ activeCount, isLoading, 
       </p>
     </div>
 
-    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+    {onInvite && <div className="flex items-center gap-2 sm:gap-3 shrink-0">
       <button type="button" onClick={onInvite} className="btn btn-primary">
         <Plus className="w-4 h-4" aria-hidden="true" />
         Invite member
       </button>
-    </div>
+    </div>}
   </div>
 );

@@ -5,6 +5,8 @@ import { Toaster } from 'react-hot-toast';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { LoadingState } from './components/shared/LoadingState';
 import { queryClient } from './queryClient';
+import { DemoRestore } from './components/demo/DemoRestore';
+import { useAuthStore } from './store/authStore';
 
 const TeamPage = React.lazy(() => import('./pages/TeamPage'));
 const AcceptInvitationPage = React.lazy(() => import('./pages/AcceptInvitationPage'));
@@ -14,19 +16,22 @@ const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
 const LeadsPage = React.lazy(() => import('./pages/LeadsPage'));
 
 function App() {
+  const demo = useAuthStore(s => s.workspace?.isDemo);
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-white"><LoadingState message="Loading…" /></div>}>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
-            <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-            <Route path="/leads" element={<ProtectedRoute><LeadsPage /></ProtectedRoute>} />
-            <Route path="/team" element={<ProtectedRoute allowedRoles={['admin']}><TeamPage /></ProtectedRoute>} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
+          <DemoRestore>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/accept-invitation" element={demo ? <Navigate to="/dashboard" replace /> : <AcceptInvitationPage />} />
+              <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+              <Route path="/leads" element={<ProtectedRoute><LeadsPage /></ProtectedRoute>} />
+              <Route path="/team" element={<ProtectedRoute allowedRoles={['admin']}><TeamPage /></ProtectedRoute>} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </DemoRestore>
         </Suspense>
         <Toaster
           position="bottom-right"

@@ -52,6 +52,7 @@ export const RegisterPage: React.FC = () => {
   const registerMutation = useMutation({
     mutationFn: authService.register,
     onSuccess: (data) => {
+      if (useAuthStore.getState().isAuthenticated) return;
       setAuth(data.user, data.token, data.workspace);
       toast.success('Workspace created!');
       navigate('/dashboard');

@@ -23,6 +23,7 @@ export default function TeamPage() {
 }
 
 function TeamContent() {
+  const demo = useAuthStore(state => state.workspace?.isDemo);
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.role === 'admin';
   const isSplit = useMediaQuery('(min-width: 1280px)');
@@ -30,7 +31,7 @@ function TeamContent() {
   const invites = useQuery({
     queryKey: ['invitations', user?.workspaceId, user?.id],
     queryFn: ({ signal }) => teamService.invitations(signal),
-    enabled: isAdmin,
+    enabled: isAdmin && !demo,
     refetchInterval: 15_000,
     refetchOnWindowFocus: 'always',
   });
@@ -161,18 +162,18 @@ function TeamContent() {
         <TeamHeader
           activeCount={memberCount}
           isLoading={members.isPending}
-          onInvite={() => openInvitePanel()}
+          onInvite={demo ? undefined : () => openInvitePanel()}
         />
       }
       aside={isSplit ? panel : undefined}
     >
       <div className="pt-3 sm:pt-4 pb-3">
-        <TeamTabs
+        {demo ? <h2 className="text-sm font-medium">Members · Read only</h2> : <TeamTabs
           active={activeTab}
           onChange={setActiveTab}
           memberCount={memberCount}
           invitationCount={rows.length}
-        />
+        />}
       </div>
 
       {notice && (
@@ -180,7 +181,7 @@ function TeamContent() {
       )}
 
       {activeTab === 'members' ? (
-        <section id="team-panel-members" role="tabpanel" aria-labelledby="team-tab-members" tabIndex={0}>
+        <section id="team-panel-members" role={demo ? undefined : 'tabpanel'} aria-labelledby={demo ? undefined : 'team-tab-members'} tabIndex={0}>
           <MembersTable
             members={members.data ?? []}
             currentUserId={user?.id}

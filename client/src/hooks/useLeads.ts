@@ -7,7 +7,7 @@ import { leadService } from '../services/leadService';
 import { useDebounce } from './useDebounce';
 import { extractErrorMessage } from '../utils/errorUtils';
 import { CSV_EXPORT_LIMIT } from '../utils/constants';
-import type { LeadQuery, LeadUpdateRequest } from '../types';
+import type { LeadCreateRequest, LeadQuery, LeadUpdateRequest } from '../types';
 
 /** Centralized query key factory for leads */
 export const leadKeys = {
@@ -28,7 +28,7 @@ export const useLeads = (initialQuery?: Partial<LeadQuery>) => {
   const user = useAuthStore((state) => state.user);
   const result = useQuery({
     queryKey: leadKeys.list(user?.workspaceId, user?.id, debouncedQuery),
-    queryFn: () => leadService.getAll(debouncedQuery),
+    queryFn: ({ signal }) => leadService.getAll(debouncedQuery, signal),
     staleTime: 30_000,
     placeholderData: (prev, previous) => previous?.queryKey[1] === user?.workspaceId &&
       previous?.queryKey[2] === user?.id ? prev : undefined,
@@ -64,6 +64,10 @@ export const useLeads = (initialQuery?: Partial<LeadQuery>) => {
 /** Hook for lead CRUD mutations */
 export const useLeadMutations = () => {
   const queryClient = useQueryClient();
+  const token = useAuthStore(state => state.token);
+  // Never queue offline demo mutations for a subsequent authenticated session.
+  const networkMode = useAuthStore(state => state.workspace?.isDemo) ? 'always' : 'online';
+  const current = () => token === useAuthStore.getState().token;
 
   const invalidateLeads = () => {
     queryClient.invalidateQueries({ queryKey: leadKeys.all });
@@ -71,36 +75,43 @@ export const useLeadMutations = () => {
   };
 
   const createMutation = useMutation({
-    mutationFn: leadService.create,
+    networkMode,
+    mutationFn: (data: LeadCreateRequest) =>
+      current() ? leadService.create(data) : Promise.reject(new Error('Session changed')),
     onSuccess: () => {
+      if (!current()) return;
       toast.success('Lead created successfully');
       invalidateLeads();
     },
     onError: (error: unknown) => {
-      toast.error(extractErrorMessage(error, 'Failed to create lead'));
+      if (current()) toast.error(extractErrorMessage(error, 'Failed to create lead'));
     },
   });
 
   const updateMutation = useMutation({
+    networkMode,
     mutationFn: ({ id, data }: { id: string; data: LeadUpdateRequest }) =>
-      leadService.update(id, data),
+      current() ? leadService.update(id, data) : Promise.reject(new Error('Session changed')),
     onSuccess: () => {
+      if (!current()) return;
       toast.success('Lead updated successfully');
       invalidateLeads();
     },
     onError: (error: unknown) => {
-      toast.error(extractErrorMessage(error, 'Failed to update lead'));
+      if (current()) toast.error(extractErrorMessage(error, 'Failed to update lead'));
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: leadService.delete,
+    networkMode,
+    mutationFn: (id: string) => current() ? leadService.delete(id) : Promise.reject(new Error('Session changed')),
     onSuccess: () => {
+      if (!current()) return;
       toast.success('Lead deleted successfully');
       invalidateLeads();
     },
     onError: (error: unknown) => {
-      toast.error(extractErrorMessage(error, 'Failed to delete lead'));
+      if (current()) toast.error(extractErrorMessage(error, 'Failed to delete lead'));
     },
   });
 
@@ -126,9 +137,11 @@ export const useLeadExport = () => {
   const exportCsv = useCallback(async (query: LeadQuery, totalMatching?: number) => {
     if (exportingRef.current) return;
     exportingRef.current = true;
+    const token = useAuthStore.getState().token;
     setIsExporting(true);
     try {
       const blob = await leadService.exportCsv(query);
+      if (token !== useAuthStore.getState().token) return;
       const url = window.URL.createObjectURL(blob);
       try {
         const anchor = document.createElement('a');
@@ -145,7 +158,7 @@ export const useLeadExport = () => {
           : 'CSV exported successfully'
       );
     } catch (error: unknown) {
-      toast.error(extractErrorMessage(error, 'Failed to export CSV'));
+      if (token === useAuthStore.getState().token) toast.error(extractErrorMessage(error, 'Failed to export CSV'));
     } finally {
       exportingRef.current = false;
       setIsExporting(false);
