@@ -11,6 +11,7 @@ export const buildLeadAccessFilter = (
 ): QueryFilter<ILeadDocument> => {
   const filter: QueryFilter<ILeadDocument> = {
     workspaceId: new Types.ObjectId(actor.workspaceId),
+    ...(actor.isDemo ? { isDemo: true, demoOwnerId: new Types.ObjectId(actor.workspaceId) } : {}),
   };
 
   if (actor.role === USER_ROLES.SALES) {

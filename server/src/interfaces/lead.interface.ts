@@ -2,6 +2,9 @@ import { Document, Types } from 'mongoose';
 import { LeadSource, LeadStatus, SortOrder } from '../constants';
 
 export interface ILead {
+  isDemo?: boolean;
+  demoOwnerId?: Types.ObjectId;
+  demoSlot?: number;
   workspaceId: Types.ObjectId;
   createdBy: Types.ObjectId;
   assignedTo: Types.ObjectId;

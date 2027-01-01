@@ -1,5 +1,6 @@
 import { rateLimit } from 'express-rate-limit';
 import { StatusCodes } from 'http-status-codes';
+import { env } from '../config/env';
 
 const createRateLimiter = (options: {
   windowMs: number;
@@ -23,6 +24,12 @@ const createRateLimiter = (options: {
   });
 
 const authRateLimitMessage = 'Too many authentication attempts. Please try again later.';
+
+export const demoRateLimiter = createRateLimiter({
+  windowMs: env.DEMO_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+  limit: env.DEMO_RATE_LIMIT_MAX,
+  message: 'Too many demo requests. Please try again later.',
+});
 
 export const loginRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,

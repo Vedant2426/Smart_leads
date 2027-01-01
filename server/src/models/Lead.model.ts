@@ -4,6 +4,9 @@ import { LEAD_STATUS, LEAD_SOURCE } from '../constants';
 
 const leadSchema = new Schema<ILeadDocument>(
   {
+    isDemo: { type: Boolean, immutable: true, select: false },
+    demoOwnerId: { type: Schema.Types.ObjectId, immutable: true, select: false },
+    demoSlot: { type: Number, immutable: true, select: false },
     workspaceId: {
       type: Schema.Types.ObjectId,
       ref: 'Workspace',
@@ -50,6 +53,9 @@ const leadSchema = new Schema<ILeadDocument>(
     toJSON: {
       transform(_doc, ret: Record<string, unknown>) {
         ret['__v'] = undefined;
+        delete ret.isDemo;
+        delete ret.demoOwnerId;
+        delete ret.demoSlot;
         return ret;
       },
     },
@@ -68,5 +74,9 @@ leadSchema.index({ workspaceId: 1, createdAt: -1 });
 leadSchema.index({ workspaceId: 1, assignedTo: 1, createdAt: -1 });
 // Combined workspace-scoped status/source filters.
 leadSchema.index({ workspaceId: 1, status: 1, source: 1 });
+leadSchema.index({ workspaceId: 1, demoSlot: 1 }, {
+  unique: true, partialFilterExpression: { isDemo: true },
+});
+leadSchema.index({ demoOwnerId: 1 }, { partialFilterExpression: { isDemo: true } });
 
 export const Lead = mongoose.model<ILeadDocument>('Lead', leadSchema);

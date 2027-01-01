@@ -5,6 +5,8 @@ import { MEMBERSHIP_STATUS, USER_ROLES, PASSWORD } from '../constants';
 
 const userSchema = new Schema<IUserDocument>(
   {
+    isDemo: { type: Boolean, immutable: true },
+    demoOwnerId: { type: Schema.Types.ObjectId, immutable: true },
     workspaceId: {
       type: Schema.Types.ObjectId,
       ref: 'Workspace',
@@ -65,6 +67,7 @@ const userSchema = new Schema<IUserDocument>(
 );
 
 userSchema.index({ workspaceId: 1 });
+userSchema.index({ demoOwnerId: 1 }, { partialFilterExpression: { isDemo: true } });
 
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;

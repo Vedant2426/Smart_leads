@@ -19,6 +19,7 @@ import {
   AppError,
   BadRequestError,
   ConflictError,
+  ForbiddenError,
   NotFoundError,
   UnauthorizedError,
   generateInvitationToken,
@@ -161,7 +162,7 @@ export class InvitationService {
   private static async resolveWorkspace(
     invitation: IInvitationDocument
   ): Promise<IWorkspaceSummary> {
-    const workspace = await Workspace.findById(invitation.workspaceId).select('_id name');
+    const workspace = await Workspace.findOne({ _id: invitation.workspaceId, isDemo: { $ne: true } }).select('_id name');
     if (!workspace) {
       await InvitationService.cleanupPendingForInvitation(invitation);
       throw new AppError('Invitation is no longer available', StatusCodes.GONE);
@@ -374,6 +375,7 @@ export class InvitationService {
   ): Promise<{ invitation: IInvitationSummary; invitationLink: string }> {
     const email = InvitationService.normalizeEmail(data.email);
     const now = new Date();
+    if (actor.isDemo) throw new ForbiddenError('Invitations are unavailable in demo workspaces');
     const workspaceId = new Types.ObjectId(actor.workspaceId);
 
     // Remove expired/revoked incomplete memberships before deciding whether the email is taken.
@@ -463,6 +465,7 @@ export class InvitationService {
     actor: IAuthenticatedUser,
     id: string
   ): Promise<IInvitationSummary> {
+    if (actor.isDemo) throw new ForbiddenError('Invitations are unavailable in demo workspaces');
     const now = new Date();
     const workspaceId = new Types.ObjectId(actor.workspaceId);
     const invitation = await Invitation.findOne({ _id: id, workspaceId });

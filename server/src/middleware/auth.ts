@@ -26,16 +26,16 @@ export const authenticate = asyncHandler(
       throw new UnauthorizedError('No token provided');
     }
 
-    let userId: string;
+    let payload;
     try {
-      userId = AuthService.verifyToken(token).id;
+      payload = AuthService.verifyToken(token);
     } catch {
       throw new UnauthorizedError('Invalid or expired token');
     }
 
     // Always resolve the current user, role and workspace membership from the database so
     // deleted users, role changes and unavailable workspaces take effect immediately.
-    const context = await AuthService.findAuthenticatedContext(userId);
+    const context = await AuthService.findAuthenticatedContext(payload.id, payload.demoWorkspaceId);
     if (!context) {
       throw new UnauthorizedError('Invalid or expired token');
     }
@@ -45,6 +45,24 @@ export const authenticate = asyncHandler(
     next();
   }
 );
+
+// Public account creation remains anonymous; a demo session cannot authorize it.
+export const rejectDemoSession = asyncHandler(async (req, _res, next) => {
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) {
+    let payload;
+    try {
+      payload = AuthService.verifyToken(header.slice(7).trim());
+    } catch {
+      return next();
+    }
+    if (payload.demoWorkspaceId) {
+      const context = await AuthService.findAuthenticatedContext(payload.id, payload.demoWorkspaceId);
+      if (context?.user.isDemo) throw new ForbiddenError('Unavailable in a demo workspace');
+    }
+  }
+  next();
+});
 
 export const authorize = (...roles: UserRole[]) => {
   return (req: Request, _res: Response, next: NextFunction): void => {

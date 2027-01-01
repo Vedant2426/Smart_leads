@@ -24,7 +24,11 @@ export class AuthService {
     return email.trim().toLowerCase();
   }
 
-  static generateToken(payload: IUserPayload): string {
+  static generateToken(payload: IUserPayload, expiresAt?: Date): string {
+    if (expiresAt) {
+      return jwt.sign({ ...payload, exp: Math.floor(expiresAt.getTime() / 1000) },
+        env.JWT_SECRET, { algorithm: 'HS256' });
+    }
     return jwt.sign(payload, env.JWT_SECRET, {
       algorithm: 'HS256',
       expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'],
@@ -50,40 +54,55 @@ export class AuthService {
       id: decoded.id,
       email: decoded.email,
       role: decoded.role as UserRole,
+      ...(typeof decoded.demoWorkspaceId === 'string' ? { demoWorkspaceId: decoded.demoWorkspaceId } : {}),
     };
   }
 
   private static async resolveWorkspace(
-    workspaceId: Types.ObjectId | undefined | null
+    workspaceId: Types.ObjectId | undefined | null,
+    demoUserId?: string
   ): Promise<IWorkspaceSummary | null> {
     if (!workspaceId || !mongoose.isValidObjectId(workspaceId)) {
       return null;
     }
 
-    const workspace = await Workspace.findById(workspaceId).select('_id name');
+    const workspace = await Workspace.findById(workspaceId)
+      .select('_id name isDemo demoState demoExpiresAt demoUserId');
     if (!workspace) {
       return null;
     }
 
+    if (workspace.isDemo || demoUserId) {
+      if (!workspace.isDemo || !demoUserId || workspace.demoUserId?.toString() !== demoUserId ||
+          workspace.demoState !== 'active' || !workspace.demoExpiresAt ||
+          !(workspace.demoExpiresAt.getTime() > Date.now())) return null;
+    }
     return {
       id: workspace._id.toString(),
       name: workspace.name,
+      ...(workspace.isDemo ? { isDemo: true, demoExpiresAt: workspace.demoExpiresAt } : {}),
     };
   }
 
-  static async findAuthenticatedContext(id: string): Promise<IAuthContext | null> {
+  static async findAuthenticatedContext(id: string, demoWorkspaceId?: string): Promise<IAuthContext | null> {
     if (!mongoose.isValidObjectId(id)) {
       return null;
     }
 
     const user = await User.findById(id).select(
-      '_id name email role workspaceId membershipStatus'
+      '_id name email role workspaceId membershipStatus isDemo demoOwnerId'
     );
     if (!user || user.membershipStatus === MEMBERSHIP_STATUS.PENDING) {
       return null;
     }
 
-    const workspace = await AuthService.resolveWorkspace(user.workspaceId);
+    if (user.isDemo || user.demoOwnerId || demoWorkspaceId) {
+      if (!user.isDemo || !demoWorkspaceId || user.$isDefault('membershipStatus') ||
+          user.membershipStatus !== MEMBERSHIP_STATUS.ACTIVE ||
+          user.demoOwnerId?.toString() !== demoWorkspaceId ||
+          user.workspaceId?.toString() !== demoWorkspaceId) return null;
+    }
+    const workspace = await AuthService.resolveWorkspace(user.workspaceId, user.isDemo ? id : undefined);
     if (!workspace) {
       throw new UnauthorizedError('Workspace membership is unavailable');
     }
@@ -95,6 +114,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         workspaceId: workspace.id,
+        ...(user.isDemo ? { isDemo: true } : {}),
       },
       workspace,
     };
@@ -175,7 +195,7 @@ export class AuthService {
     const email = AuthService.normalizeEmail(data.email);
     const user = await User.findOne({ email }).select('+password');
 
-    if (!user) {
+    if (!user || user.isDemo || user.demoOwnerId) {
       throw new UnauthorizedError('Invalid email or password');
     }
 

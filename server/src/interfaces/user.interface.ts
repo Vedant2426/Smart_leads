@@ -3,6 +3,8 @@ import { MembershipStatus, UserRole } from '../constants';
 import { IWorkspaceSummary } from './workspace.interface';
 
 export interface IUser {
+  isDemo?: boolean;
+  demoOwnerId?: Types.ObjectId;
   workspaceId: Types.ObjectId;
   name: string;
   email: string;
@@ -19,12 +21,14 @@ export interface IUserDocument extends IUser, Document {
 }
 
 export interface IUserPayload {
+  demoWorkspaceId?: string;
   id: string;
   email: string;
   role: UserRole;
 }
 
 export interface IAuthenticatedUser {
+  isDemo?: boolean;
   id: string;
   name: string;
   email: string;

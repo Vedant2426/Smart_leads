@@ -1,5 +1,7 @@
 import { QueryFilter, SortOrder as MongoSortOrder, Types } from 'mongoose';
-import { Lead, User } from '../models';
+import { Lead, User, Workspace } from '../models';
+import { env } from '../config/env';
+import { insertInDemoSlot } from './demoSlots';
 import {
   IAuthenticatedUser,
   ILeadDocument,
@@ -11,6 +13,8 @@ import {
 import { MEMBERSHIP_STATUS, PAGINATION, SEARCH, SORT_ORDER, USER_ROLES } from '../constants';
 import {
   BadRequestError,
+  AppError,
+  UnauthorizedError,
   NotFoundError,
   buildLeadResourceFilter,
   withLeadAccessScope,
@@ -62,6 +66,7 @@ export class LeadService {
   ): Promise<Types.ObjectId> {
     const assignee = await User.findOne({
       _id: assigneeId,
+      ...(actor.isDemo ? { isDemo: true, demoOwnerId: actor.workspaceId } : {}),
       workspaceId: new Types.ObjectId(actor.workspaceId),
       membershipStatus: { $ne: MEMBERSHIP_STATUS.PENDING },
     }).select('_id');
@@ -120,7 +125,7 @@ export class LeadService {
         ? await LeadService.resolveAssignee(actor, data.assignedTo)
         : new Types.ObjectId(actor.id);
 
-    return Lead.create({
+    const fields = {
       workspaceId: new Types.ObjectId(actor.workspaceId),
       createdBy: new Types.ObjectId(actor.id),
       assignedTo,
@@ -128,7 +133,27 @@ export class LeadService {
       email: data.email.trim().toLowerCase(),
       ...(data.status !== undefined ? { status: data.status } : {}),
       source: data.source,
-    });
+    };
+    if (!actor.isDemo) return Lead.create(fields);
+
+    const workspaceId = fields.workspaceId;
+    const owned = { workspaceId, isDemo: true, demoOwnerId: workspaceId };
+    await Lead.init();
+    const lead = await insertInDemoSlot(
+      env.DEMO_MAX_LEADS_PER_WORKSPACE,
+      () => Lead.distinct('demoSlot', { workspaceId, isDemo: true }).exec(),
+      demoSlot => Lead.create({ ...fields, ...owned, demoSlot }),
+      new AppError('Demo lead limit reached. Delete a lead to create another.', 429)
+    );
+    // End/expiry may have raced the insert after request authentication.
+    if (!await Workspace.exists({
+      _id: workspaceId, isDemo: true, demoUserId: actor.id,
+      demoState: 'active', demoExpiresAt: { $gt: new Date() },
+    })) {
+      await Lead.deleteOne({ _id: lead._id, ...owned });
+      throw new UnauthorizedError('Demo session unavailable');
+    }
+    return lead;
   }
 
   static async update(

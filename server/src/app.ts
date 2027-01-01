@@ -33,7 +33,7 @@ app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
 // Logging
 if (env.NODE_ENV !== 'production') {
-  app.use(morgan('dev'));
+  app.use(morgan('dev', { skip: req => /^\/api\/demo(?:\/|$)/i.test(req.originalUrl) }));
 }
 
 // Health check (kept compatible with existing clients)

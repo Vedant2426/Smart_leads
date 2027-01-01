@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { InvitationController } from '../controllers';
-import { authenticate, authorize } from '../middleware/auth';
+import { authenticate, authorize, rejectDemoSession } from '../middleware/auth';
 import {
   invitationAcceptRateLimiter,
   invitationValidateRateLimiter,
@@ -24,6 +24,7 @@ router.post(
 );
 router.post(
   '/accept',
+  rejectDemoSession,
   invitationAcceptRateLimiter,
   validate(acceptInvitationSchema),
   InvitationController.accept

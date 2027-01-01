@@ -13,6 +13,12 @@ export interface EnvConfig {
   JWT_EXPIRES_IN: string;
   CORS_ORIGIN: string;
   FRONTEND_URL: string;
+  DEMO_ENABLED: boolean;
+  DEMO_DURATION_MINUTES: number;
+  DEMO_MAX_ACTIVE_WORKSPACES: number;
+  DEMO_MAX_LEADS_PER_WORKSPACE: number;
+  DEMO_RATE_LIMIT_MAX: number;
+  DEMO_RATE_LIMIT_WINDOW_MINUTES: number;
 }
 
 const getRequiredEnvVar = (key: string): string => {
@@ -102,6 +108,19 @@ const parseFrontendUrl = (): string => {
   return value;
 };
 
+function demoLimit(key: string, fallback: number, max: number): number {
+  const raw = (process.env[key] ?? String(fallback)).trim();
+  if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > max) {
+    throw new Error(`${key} must be an integer between 1 and ${max}`);
+  }
+  return Number(raw);
+}
+
+const enabled = (process.env.DEMO_ENABLED ?? 'false').trim();
+if (enabled !== 'true' && enabled !== 'false') {
+  throw new Error('DEMO_ENABLED must be true or false');
+}
+
 export const env: EnvConfig = {
   NODE_ENV: parseNodeEnv(),
   PORT: parsePort(),
@@ -110,4 +129,10 @@ export const env: EnvConfig = {
   JWT_EXPIRES_IN: parseJwtExpiresIn(),
   CORS_ORIGIN: parseCorsOrigin(),
   FRONTEND_URL: parseFrontendUrl(),
+  DEMO_ENABLED: enabled === 'true',
+  DEMO_DURATION_MINUTES: demoLimit('DEMO_DURATION_MINUTES', 30, 1440),
+  DEMO_MAX_ACTIVE_WORKSPACES: demoLimit('DEMO_MAX_ACTIVE_WORKSPACES', 20, 1000),
+  DEMO_MAX_LEADS_PER_WORKSPACE: demoLimit('DEMO_MAX_LEADS_PER_WORKSPACE', 150, 10000),
+  DEMO_RATE_LIMIT_MAX: demoLimit('DEMO_RATE_LIMIT_MAX', 5, 10000),
+  DEMO_RATE_LIMIT_WINDOW_MINUTES: demoLimit('DEMO_RATE_LIMIT_WINDOW_MINUTES', 15, 1440),
 };

@@ -7,6 +7,7 @@ export class WorkspaceService {
   static async listMembers(actor: IAuthenticatedUser): Promise<IWorkspaceMember[]> {
     const users = await User.find({
       workspaceId: new Types.ObjectId(actor.workspaceId),
+      ...(actor.isDemo ? { isDemo: true, demoOwnerId: actor.workspaceId } : {}),
       membershipStatus: { $ne: MEMBERSHIP_STATUS.PENDING },
     })
       .select('_id name email role createdAt')

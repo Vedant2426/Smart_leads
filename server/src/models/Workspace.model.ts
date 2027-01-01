@@ -4,6 +4,11 @@ import { WORKSPACE_NAME } from '../constants';
 
 const workspaceSchema = new Schema<IWorkspaceDocument>(
   {
+    isDemo: { type: Boolean, immutable: true },
+    demoSlot: { type: Number, immutable: true },
+    demoUserId: { type: Schema.Types.ObjectId, immutable: true },
+    demoExpiresAt: Date,
+    demoState: { type: String, enum: ['provisioning', 'active', 'closing'] },
     name: {
       type: String,
       required: [true, 'Workspace name is required'],
@@ -36,5 +41,9 @@ const workspaceSchema = new Schema<IWorkspaceDocument>(
 );
 
 workspaceSchema.index({ createdBy: 1 });
+workspaceSchema.index({ demoSlot: 1 }, {
+  unique: true, partialFilterExpression: { isDemo: true },
+});
+workspaceSchema.index({ isDemo: 1, demoExpiresAt: 1 }, { partialFilterExpression: { isDemo: true } });
 
 export const Workspace = mongoose.model<IWorkspaceDocument>('Workspace', workspaceSchema);

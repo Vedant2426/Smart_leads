@@ -2,10 +2,12 @@ import http from 'http';
 import { env } from './config/env';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import app from './app';
+import { startDemoCleanup } from './services/demoCleanup';
 import { formatErrorForLog } from './utils/redact';
 
 let httpServer: http.Server | null = null;
 let shuttingDown = false;
+let stopDemoCleanup: (() => Promise<void>) | undefined;
 
 const closeHttpServer = (server: http.Server): Promise<void> =>
   new Promise((resolve, reject) => {
@@ -37,6 +39,7 @@ const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
     if (httpServer) {
       await closeHttpServer(httpServer);
     }
+    await stopDemoCleanup?.();
     await disconnectDatabase();
     clearTimeout(forceExitTimer);
     console.log('Shutdown complete');
@@ -51,6 +54,7 @@ const shutdown = async (signal: NodeJS.Signals): Promise<void> => {
 const startServer = async (): Promise<void> => {
   try {
     await connectDatabase();
+    stopDemoCleanup = await startDemoCleanup();
 
     httpServer = app.listen(env.PORT, () => {
       console.log(`Server running in ${env.NODE_ENV} mode on port ${env.PORT}`);

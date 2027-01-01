@@ -61,6 +61,21 @@ afterEach(() => {
 });
 
 describe('environment validation', () => {
+  it('rejects invalid demo switches, unbounded limits and fractional durations', async () => {
+    for (const [key, value] of [
+      ['DEMO_ENABLED', 'yes'], ['DEMO_MAX_ACTIVE_WORKSPACES', '0'],
+      ['DEMO_DURATION_MINUTES', '1.5'], ['DEMO_MAX_LEADS_PER_WORKSPACE', 'Infinity'],
+      ['DEMO_RATE_LIMIT_MAX', '-1'], ['DEMO_RATE_LIMIT_WINDOW_MINUTES', '1441'],
+    ]) {
+      vi.stubEnv(key, value);
+      try {
+        await expect(loadEnv()).rejects.toThrow(key);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    }
+  });
+
   it('loads valid configuration and parses the port', async () => {
     const { env } = await loadEnv({
       PORT: '5100',
