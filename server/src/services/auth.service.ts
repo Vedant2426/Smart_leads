@@ -11,13 +11,8 @@ import {
   IRegisterWorkspaceRequest,
   IWorkspaceSummary,
 } from '../interfaces';
-import { ConflictError, UnauthorizedError } from '../utils';
+import { ConflictError, UnauthorizedError, isDuplicateKeyError } from '../utils';
 import { cleanupAbandonedIncompleteRegistrations } from './invitationCleanup';
-
-const isDuplicateKeyError = (error: unknown): boolean => {
-  if (typeof error !== 'object' || error === null) return false;
-  return (error as { code?: unknown }).code === 11000;
-};
 
 export class AuthService {
   static normalizeEmail(email: string): string {

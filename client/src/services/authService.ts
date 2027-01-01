@@ -19,7 +19,7 @@ interface ProfileResponse {
   data: { user: User; workspace: WorkspaceSummary };
 }
 
-export interface ProfileData {
+interface ProfileData {
   user: User;
   workspace: WorkspaceSummary;
 }

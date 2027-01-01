@@ -1,12 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { formatDate } from '../../utils/dateUtils';
 import type { DashboardRecentLead } from '../../types/dashboard.types';
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-}
 
 const statusLabels: Record<string, string> = {
   new: 'New',

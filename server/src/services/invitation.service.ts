@@ -24,17 +24,13 @@ import {
   UnauthorizedError,
   generateInvitationToken,
   hashInvitationToken,
+  isDuplicateKeyError,
 } from '../utils';
 import { AuthService } from './auth.service';
 import {
   cleanupAbandonedIncompleteRegistrations,
   cleanupIncompleteUsersForInvitation,
 } from './invitationCleanup';
-
-const isDuplicateKeyError = (error: unknown): boolean => {
-  if (typeof error !== 'object' || error === null) return false;
-  return (error as { code?: unknown }).code === 11000;
-};
 
 const INVITATION_HOUR_MS = 60 * 60 * 1000;
 

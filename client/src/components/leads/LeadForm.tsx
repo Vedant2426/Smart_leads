@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { Lead, LeadCreateRequest, LeadUpdateRequest, Member } from '../../types';
+import { formatDate } from '../../utils/dateUtils';
 
 const leadFormSchema = z.object({
   assignedTo: z.string().optional(),
@@ -30,17 +31,6 @@ const SOURCE_OPTIONS = [
   { value: 'phone', label: 'Phone' },
   { value: 'other', label: 'Other' },
 ];
-
-export function formatLeadDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
 
 interface LeadFormProps {
   mode: 'create' | 'edit';
@@ -133,7 +123,7 @@ export const LeadForm: React.FC<LeadFormProps> = ({
         <dl className="grid grid-cols-2 gap-3 pb-4 border-b border-divider">
           <div className="min-w-0">
             <dt className="text-xs text-muted">Created</dt>
-            <dd className="mt-0.5 text-sm text-ink tabular-nums">{formatLeadDate(lead.createdAt)}</dd>
+            <dd className="mt-0.5 text-sm text-ink tabular-nums">{formatDate(lead.createdAt)}</dd>
           </div>
           <div className="min-w-0">
             <dt className="text-xs text-muted">Assigned to</dt>

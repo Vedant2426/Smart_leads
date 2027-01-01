@@ -3,9 +3,9 @@ import path from 'path';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
-export type NodeEnv = 'development' | 'test' | 'production';
+type NodeEnv = 'development' | 'test' | 'production';
 
-export interface EnvConfig {
+interface EnvConfig {
   NODE_ENV: NodeEnv;
   PORT: number;
   MONGODB_URI: string;

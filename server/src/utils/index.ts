@@ -8,3 +8,4 @@ export {
   buildLeadResourceFilter,
 } from './access';
 export { generateInvitationToken, hashInvitationToken } from './invitationToken';
+export { isDuplicateKeyError } from './isDuplicateKeyError';

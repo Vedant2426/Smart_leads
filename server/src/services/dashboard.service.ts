@@ -154,7 +154,7 @@ function chooseAllTimeBucket(earliest: Date, lastIncluded: Date): { bucket: Tren
   return { bucket: 'year', bucketSize };
 }
 
-export function resolveRangeWindow(range: DashboardRange, now: Date): RangeWindow {
+function resolveRangeWindow(range: DashboardRange, now: Date): RangeWindow {
   // UTC calendar boundaries are preserved for range windows/comparisons.
   // currentEnd is the calendar-exclusive boundary (next UTC day start); record inclusion
   // is additionally capped by generatedAt (request timestamp) so future-dated records

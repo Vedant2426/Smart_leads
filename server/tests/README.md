@@ -34,6 +34,9 @@ unscoped records except tests that deliberately verify those records are rejecte
 - `tests/integration/rate-limit.integration.test.ts` — production-default login and workspace registration limiters
 - `tests/integration/leads.integration.test.ts` — workspace-scoped CRUD, role permissions, validation, pagination, sorting, filtering, literal search
 - `tests/integration/csv.integration.test.ts` — CSV headers, quoting, filtering, formula neutralization, row cap
+- `tests/integration/dashboard.integration.test.ts` — workspace-scoped analytics overview, ranges, comparisons, authorization isolation
+- `tests/integration/demo.integration.test.ts` — temporary demo start/restore/end lifecycle, capacity, expiration and cleanup
+- `tests/integration/demo-rate-limit.integration.test.ts` — production-default public demo start limiter
 - `tests/integration/reliability.integration.test.ts` — health, readiness, HTTP error envelopes
 - `tests/integration/process.integration.test.ts` — startup env failure, graceful SIGTERM shutdown, database-unavailable responses
 - `tests/helpers/` — database lifecycle, workspace/user/lead fixture factories, CSV parser, API envelope assertions, child-process helpers
@@ -75,10 +78,11 @@ using the unchanged production limits. Limiter state is not reset or weakened fo
 
 ## Known limitations and deferred coverage
 
-- Invitation and lead-assignment UI are deferred to Phase 4B.2; invitation delivery is admin-copied
-  links only and no email service is integrated.
-- The frontend does not yet have an `/accept-invitation` route even though generated links point
-  to `${FRONTEND_URL}/accept-invitation?token=...`.
+- Invitation delivery is admin-copied links only; no email service is integrated. The Team page
+  implements invitation management and lead assignment UI.
+- The frontend exposes an `/accept-invitation` route (`client/src/App.tsx`, `client/vercel.json`)
+  for generated links pointing to `${FRONTEND_URL}/accept-invitation?token=...`, validates tokens
+  before acceptance, and removes the token query from browser history.
 - Globally unique account emails are retained: inviting an email that already has an account is
   rejected, and invitation acceptance never transfers an existing account.
 - There is no background job to purge expired invitation records; expiry is enforced in
@@ -90,7 +94,8 @@ using the unchanged production limits. Limiter state is not reset or weakened fo
   cleanup is bounded per operation.
 - Legacy migration is documented in `server/docs/workspace-migration.md`; no automatic migration
   runs on startup.
-- CSV exports currently stop at `PAGINATION.MAX_EXPORT_ROWS` (10,000) silently. The test suite
-  verifies the cap but does not treat silent truncation as desired long-term behaviour.
-- CSV export errors in the frontend still show a generic Axios status message because blob
-  responses are not JSON-decoded for server error messages.
+- CSV exports stop at `PAGINATION.MAX_EXPORT_ROWS` (10,000). The backend test suite verifies the
+  cap; the frontend warns before exporting when the matching total exceeds it and reports how many
+  rows were included (`client/src/hooks/useLeads.ts`, `client/src/components/leads/LeadsTable.tsx`).
+- CSV export errors in the frontend decode JSON error payloads from Blob responses
+  (`decodeBlobError` in `client/src/utils/errorUtils.ts`), with a safe fallback for non-JSON bodies.

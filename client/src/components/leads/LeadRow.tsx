@@ -2,7 +2,7 @@ import { Edit2, Trash2 } from 'lucide-react';
 import type { Lead } from '../../types';
 import { StatusBadge } from '../shared/StatusBadge';
 import { SourceBadge } from '../shared/SourceBadge';
-import { formatLeadDate } from './LeadForm';
+import { formatDate } from '../../utils/dateUtils';
 
 interface LeadRowProps {
   lead: Lead;
@@ -42,7 +42,7 @@ export const LeadRow: React.FC<LeadRowProps> = ({
     </td>
 
     <td data-col="created" className="hidden xl:table-cell text-[13px] text-secondary tabular-nums whitespace-nowrap">
-      {formatLeadDate(lead.createdAt)}
+      {formatDate(lead.createdAt)}
     </td>
 
     <td data-col="actions" className="text-right whitespace-nowrap">
