@@ -51,12 +51,18 @@ describe('workspace team', () => {
       http.delete(apiUrl('/invitations/:id'), ({ params }) => { removed.push(String(params.id)); return result({}); }));
     renderTeam();
     expect(await screen.findByText('sales@example.test')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: /Invitations/ }));
     const table = within(await screen.findByRole('table', { name: 'Invitations' }));
     for (const label of ['Pending', 'Activation pending', 'Accepted', 'Expired', 'Revoked']) expect(table.getByText(label)).toBeVisible();
     expect(table.getAllByText('Reissue')).toHaveLength(2);
     await user.click(table.getByText('Cancel onboarding'));
+    const cancelDialog = await screen.findByRole('dialog', { name: 'Cancel onboarding?' });
+    await user.click(within(cancelDialog).getByRole('button', { name: 'Cancel onboarding' }));
+    await waitFor(() => expect(removed).toEqual(['activation_pending']));
     await waitFor(() => expect(table.getByText('Revoke')).toBeEnabled());
     await user.click(table.getByText('Revoke'));
+    const revokeDialog = await screen.findByRole('dialog', { name: 'Revoke invitation?' });
+    await user.click(within(revokeDialog).getByRole('button', { name: 'Revoke invitation' }));
     await waitFor(() => expect(removed).toEqual(['activation_pending', 'pending']));
   });
 
@@ -73,11 +79,13 @@ describe('workspace team', () => {
         return result({ invitation: { ...invitation('pending'), email: body.email }, invitationLink: link });
       }));
     renderTeam(client);
+    await user.click(screen.getByRole('tab', { name: /Invitations/ }));
     await user.click(await screen.findByText('Reissue'));
     await user.click(await screen.findByText('Copy link'));
     expect(await navigator.clipboard.readText()).toBe(link);
     await user.click(screen.getByText('Dismiss link'));
     expect(screen.queryByDisplayValue(link)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Invite member' }));
     await user.type(screen.getByLabelText('Recipient email'), 'new@example.test');
     await user.click(screen.getByText('Generate invitation link'));
     expect(await screen.findByDisplayValue(link)).toBeVisible();
@@ -98,6 +106,7 @@ describe('workspace team', () => {
     renderTeam();
     await user.click(await screen.findByText('Retry members'));
     expect(await screen.findByText('No active members.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Invite member' }));
     await user.type(screen.getByLabelText('Recipient email'), 'occupied@example.test');
     await user.click(screen.getByText('Generate invitation link'));
     expect(await screen.findByText(conflict)).toBeVisible();

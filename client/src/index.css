@@ -208,6 +208,62 @@
   .leads-table td[data-col='source']::before { content: 'Source:'; color: var(--muted); font-weight: 500; }
   .leads-table td[data-col='assigned']::before { content: 'Assigned to:'; color: var(--muted); font-weight: 500; }
   .leads-table td[data-col='created']::before { content: 'Created:'; color: var(--muted); font-weight: 500; }
+
+  /* Team and invitation tables adopt the same readable stacked list on mobile. */
+  .team-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .team-table,
+  .team-table tbody,
+  .team-table tr,
+  .team-table td {
+    display: block;
+    width: auto;
+  }
+  .team-table tbody tr {
+    position: relative;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .team-table tbody tr:last-child { border-bottom: 0; }
+  .team-table td {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .invite-table td[data-col='invitee'] { padding-right: 96px; }
+  .invite-table td[data-col='actions'] {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    text-align: right;
+  }
+  .team-table td[data-col='role'],
+  .team-table td[data-col='joined'],
+  .team-table td[data-col='status'],
+  .team-table td[data-col='created'],
+  .team-table td[data-col='expires'] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    margin: 8px 14px 0 0;
+    font-size: var(--text-support);
+    color: var(--secondary);
+  }
+  .team-table td[data-col='role']::before { content: 'Role:'; color: var(--muted); font-weight: 500; }
+  .team-table td[data-col='joined']::before { content: 'Joined:'; color: var(--muted); font-weight: 500; }
+  .team-table td[data-col='status']::before { content: 'Status:'; color: var(--muted); font-weight: 500; }
+  .team-table td[data-col='created']::before { content: 'Created:'; color: var(--muted); font-weight: 500; }
+  .team-table td[data-col='expires']::before { content: 'Expires:'; color: var(--muted); font-weight: 500; }
+  .team-table td[data-col='status'] { font-weight: 600; }
 }
 
 @media (pointer: coarse) {
