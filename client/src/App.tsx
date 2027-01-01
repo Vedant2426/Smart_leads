@@ -14,6 +14,7 @@ const LoginPage = React.lazy(() => import('./pages/LoginPage'));
 const RegisterPage = React.lazy(() => import('./pages/RegisterPage'));
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
 const LeadsPage = React.lazy(() => import('./pages/LeadsPage'));
+const LandingPage = React.lazy(() => import('./pages/LandingPage'));
 
 function App() {
   const demo = useAuthStore(s => s.workspace?.isDemo);
@@ -23,6 +24,7 @@ function App() {
         <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-white"><LoadingState message="Loading…" /></div>}>
           <DemoRestore>
             <Routes>
+              <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/accept-invitation" element={demo ? <Navigate to="/dashboard" replace /> : <AcceptInvitationPage />} />

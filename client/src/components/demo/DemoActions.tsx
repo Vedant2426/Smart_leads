@@ -5,7 +5,9 @@ import { demoRemaining, hasStoredAccount, useAuthStore } from '../../store/authS
 import type { User } from '../../types';
 import { EndDemo } from './EndDemo';
 
-export function DemoActions({ disabled, onBusy }: { disabled?: boolean; onBusy?: (busy: boolean) => void }) {
+const minutes = Number(import.meta.env.VITE_DEMO_DURATION_MINUTES);
+
+export function DemoActions({ disabled, onBusy, hero }: { disabled?: boolean; onBusy?: (busy: boolean) => void; hero?: boolean }) {
   const navigate = useNavigate();
   const { workspace, isAuthenticated, demoNotice } = useAuthStore();
   const [pending, setPending] = useState<User['role']>();
@@ -56,19 +58,22 @@ export function DemoActions({ disabled, onBusy }: { disabled?: boolean; onBusy?:
   );
   return (
     <section aria-label="Try a demo" className="space-y-3 text-sm text-secondary">
-      <div>
+      {!hero && <div>
         <p className="font-medium text-ink">{demoNotice ? 'Start another demo' : 'Explore Smart Leads without creating an account.'}</p>
         <p className="mt-1 text-support">Demo data is temporary. Use fictional data only.</p>
-      </div>
+      </div>}
       <div className="grid grid-cols-2 gap-2">
         {(['admin', 'sales'] as const).map(role => (
           <button key={role} type="button" aria-busy={pending === role}
             disabled={disabled || !!pending || !!failure?.retryMs} onClick={() => void start(role)}
-            className={`btn px-2 ${role === 'admin' ? 'btn-primary' : 'btn-secondary'}`}>
+            className={`btn px-2 ${hero ? 'min-h-11' : ''} ${role === 'admin' ? 'btn-primary' : 'btn-secondary'}`}>
             {pending === role ? 'Starting…' : `Try ${role} demo`}
           </button>
         ))}
       </div>
+      {hero && <p className="text-support">No sign-up required. {Number.isInteger(minutes) && minutes > 0
+        ? `Each demo lasts ${minutes} minute${minutes === 1 ? '' : 's'}.`
+        : 'Demo data is temporary.'}</p>}
       {failure && <p role="alert" className="text-danger">{failure.message}</p>}
     </section>
   );
