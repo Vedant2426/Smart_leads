@@ -5,9 +5,10 @@ import { Sidebar } from '../components/layout/Sidebar';
 interface DashboardLayoutProps {
   children: React.ReactNode;
   header?: React.ReactNode;
+  aside?: React.ReactNode;
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, header }) => {
+export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, header, aside }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -28,15 +29,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, head
           </div>
         </div>
 
-        {header && (
-          <header className="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 border-b border-divider bg-white">
-            {header}
-          </header>
-        )}
+        <div className="flex flex-col xl:flex-row">
+          <div className="flex-1 min-w-0 flex flex-col">
+            {header && (
+              <header className="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 border-b border-divider bg-white">
+                {header}
+              </header>
+            )}
 
-        <main id="main-content" className="px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
-          {children}
-        </main>
+            <main id="main-content" className="flex-1 px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+              {children}
+            </main>
+          </div>
+          {aside}
+        </div>
       </div>
     </div>
   );

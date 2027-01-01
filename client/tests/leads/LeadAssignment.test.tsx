@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { it, expect } from 'vitest';
@@ -43,7 +43,7 @@ it('shows the sales assignee without querying the admin roster or offering reass
   let requests = 0;
   server.use(createLeadsListHandler([makeLead({ assignedTo: sales.id })]), http.get(apiUrl('/workspace/members'), () => { requests++; return HttpResponse.json({ data: [] }); }));
   renderWithProviders(<LeadsTable />);
-  expect(await screen.findByText(sales.name)).toBeVisible();
+  expect(await within(await screen.findByRole('table', { name: 'Leads' })).findByText(sales.name)).toBeVisible();
   await userEvent.setup().click(screen.getByTitle('Edit'));
   expect(screen.queryByLabelText('Assigned to')).toBeNull();
   expect(requests).toBe(0);

@@ -43,11 +43,52 @@ export const extractErrorMessage = (error: unknown, fallback = 'An unexpected er
   return fallback;
 };
 
-function isAxiosError(error: unknown): error is AxiosError {
+/**
+ * Axios responseType: 'blob' turns JSON error responses into Blob objects,
+ * producing a generic "Request failed with status code 4xx" message. Decode
+ * those blobs when they carry our standard API error shape, keeping a safe
+ * fallback for non-JSON bodies.
+ */
+export const decodeBlobError = async (error: unknown, fallback: string): Promise<string> => {
+  if (!isAxiosError(error) || !(error.response?.data instanceof Blob)) {
+    return extractErrorMessage(error, fallback);
+  }
+
+  try {
+    const text = await readBlobText(error.response.data);
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === 'object') {
+      const body = parsed as ApiErrorResponse;
+      if (body.data && Array.isArray(body.data)) {
+        const messages = body.data.map((entry) => entry.message).filter(Boolean);
+        if (messages.length > 0) return messages.join(', ');
+      }
+      if (typeof body.message === 'string' && body.message.trim()) {
+        return body.message;
+      }
+    }
+  } catch {
+    // Non-JSON or unreadable blob: keep the safe fallback.
+  }
+
+  return fallback;
+};
+
+const readBlobText = (blob: Blob): Promise<string> => {
+  if (typeof blob.text === 'function') return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+};
+
+export const isAxiosError = (error: unknown): error is AxiosError => {
   return (
     typeof error === 'object' &&
     error !== null &&
     'isAxiosError' in error &&
     (error as AxiosError).isAxiosError === true
   );
-}
+};

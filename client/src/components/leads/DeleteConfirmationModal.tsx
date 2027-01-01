@@ -1,5 +1,4 @@
 import { Dialog } from '../shared/Dialog';
-import { AlertTriangle } from 'lucide-react';
 
 interface DeleteConfirmationModalProps {
   isOpen: boolean;
@@ -7,6 +6,7 @@ interface DeleteConfirmationModalProps {
   onConfirm: () => void;
   leadName: string;
   isDeleting?: boolean;
+  errorMessage?: string | null;
 }
 
 export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = ({
@@ -15,29 +15,31 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
   onConfirm,
   leadName,
   isDeleting = false,
+  errorMessage,
 }) => {
   if (!isOpen) return null;
 
   return (
     <Dialog labelledBy="delete-lead-title" onClose={onClose}>
       <div className="p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <AlertTriangle className="size-6 text-danger" aria-hidden="true" />
-          <h2 id="delete-lead-title" className="text-section font-semibold" style={{ color: 'var(--text)' }}>
-            Delete Lead
-          </h2>
-        </div>
+        <h2 id="delete-lead-title" className="text-section font-semibold text-ink">
+          Delete lead?
+        </h2>
 
-        <p className="mb-6" style={{ color: 'var(--text-2)' }}>
+        <p className="mt-3 mb-5 text-sm text-secondary">
           Are you sure you want to delete{' '}
-          <span className="font-semibold" style={{ color: 'var(--text)' }}>
-            {leadName}
-          </span>
-          ? This action cannot be undone.
+          <span className="font-semibold text-ink break-words">{leadName}</span>?
+          This action cannot be undone.
         </p>
+
+        {errorMessage && (
+          <p role="alert" className="mb-4 text-sm text-danger">{errorMessage}</p>
+        )}
 
         <div className="flex gap-3">
           <button
+            type="button"
+            autoFocus
             onClick={onClose}
             disabled={isDeleting}
             className="btn btn-secondary flex-1"
@@ -45,12 +47,13 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
             Cancel
           </button>
           <button
+            type="button"
             onClick={onConfirm}
             disabled={isDeleting}
             aria-busy={isDeleting}
             className="btn btn-danger flex-1"
           >
-            {isDeleting ? 'Deleting…' : 'Delete'}
+            {isDeleting ? 'Deleting…' : 'Delete lead'}
           </button>
         </div>
       </div>

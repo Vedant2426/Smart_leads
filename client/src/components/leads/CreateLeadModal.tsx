@@ -1,18 +1,10 @@
 import { Dialog } from '../shared/Dialog';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { X, User, Mail, Tag, Globe } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useLeadMutations } from '../../hooks/useLeads';
-import type { Member, LeadCreateRequest } from '../../types';
+import { LeadForm } from './LeadForm';
+import type { Member, LeadCreateRequest, LeadUpdateRequest } from '../../types';
 
-const createLeadSchema = z.object({
-  assignedTo: z.string().optional(),
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  status: z.enum(['new', 'contacted', 'qualified', 'won', 'lost']).optional(),
-  source: z.enum(['website', 'referral', 'social', 'email', 'phone', 'other']),
-});
+const FORM_ID = 'dashboard-create-lead-form';
 
 interface CreateLeadModalProps {
   members?: Member[];
@@ -23,194 +15,53 @@ interface CreateLeadModalProps {
 export const CreateLeadModal: React.FC<CreateLeadModalProps> = ({ members, isOpen, onClose }) => {
   const { createLead, isCreating } = useLeadMutations();
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-  } = useForm<LeadCreateRequest>({
-    resolver: zodResolver(createLeadSchema),
-    defaultValues: { status: 'new', source: 'website' },
-  });
-
-  const handleClose = () => {
-    onClose();
-    reset();
-  };
-
-  const onSubmit = (data: LeadCreateRequest) => {
-    createLead(data, {
-      onSuccess: () => {
-        handleClose();
-      },
-    });
-  };
-
   if (!isOpen) return null;
 
+  const handleSubmit = (data: LeadCreateRequest | LeadUpdateRequest) => {
+    createLead(data as LeadCreateRequest, { onSuccess: onClose });
+  };
+
   return (
-    <Dialog labelledBy="create-lead-title" onClose={handleClose}>
-      {/* Header */}
-      <div
-        className="flex items-center justify-between px-6 py-4"
-        style={{ borderBottom: '1px solid var(--border)' }}
-      >
+    <Dialog labelledBy="create-lead-title" onClose={onClose}>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-divider">
         <div>
-          <h2 id="create-lead-title" className="text-base font-semibold" style={{ color: 'var(--text)' }}>
-            Create New Lead
-          </h2>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-3)' }}>
-            Add a new lead to the pipeline
-          </p>
+          <h2 id="create-lead-title" className="text-base font-semibold text-ink">Create New Lead</h2>
+          <p className="text-xs mt-0.5 text-muted">Add a new lead to the pipeline</p>
         </div>
         <button
-          onClick={handleClose}
-          type="button" aria-label="Close dialog"
+          type="button"
+          aria-label="Close dialog"
+          onClick={onClose}
+          disabled={isCreating}
           className="btn btn-ghost btn-icon"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
-        <div>
-          <label
-            htmlFor="lead-name"
-            className="block text-sm font-medium mb-1.5"
-            style={{ color: 'var(--text-2)' }}
-          >
-            Full Name
-          </label>
-          <div className="relative">
-            <User
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-              style={{ color: 'var(--text-3)' }}
-            />
-            <input
-              id="lead-name"
-              aria-invalid={!!errors.name} aria-describedby={errors.name ? 'createlead-name-error' : undefined} {...register('name')}
-              className="input pl-9"
-              placeholder="Jane Smith"
-            />
-          </div>
-          {errors.name && (
-            <p id="createlead-name-error" className="field-error" role="alert">{errors.name.message}</p>
-          )}
-        </div>
+      <LeadForm
+        mode="create"
+        formId={FORM_ID}
+        canAssign={!!members}
+        members={members}
+        emailPlaceholder="jane@company.com"
+        onSubmit={handleSubmit}
+      />
 
-        <div>
-          <label
-            htmlFor="lead-email"
-            className="block text-sm font-medium mb-1.5"
-            style={{ color: 'var(--text-2)' }}
-          >
-            Email
-          </label>
-          <div className="relative">
-            <Mail
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-              style={{ color: 'var(--text-3)' }}
-            />
-            <input
-              id="lead-email"
-              type="email"
-              aria-invalid={!!errors.email} aria-describedby={errors.email ? 'createlead-email-error' : undefined} {...register('email')}
-              className="input pl-9"
-              placeholder="jane@company.com"
-            />
-          </div>
-          {errors.email && (
-            <p id="createlead-email-error" className="field-error" role="alert">{errors.email.message}</p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="lead-status"
-              className="block text-sm font-medium mb-1.5"
-              style={{ color: 'var(--text-2)' }}
-            >
-              Status
-            </label>
-            <div className="relative">
-              <Tag
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-                style={{ color: 'var(--text-3)' }}
-              />
-              <select
-                id="lead-status"
-                {...register('status')}
-                className="input pl-9"
-              >
-                <option value="new">New</option>
-                <option value="contacted">Contacted</option>
-                <option value="qualified">Qualified</option>
-                <option value="won">Won</option>
-                <option value="lost">Lost</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="lead-source"
-              className="block text-sm font-medium mb-1.5"
-              style={{ color: 'var(--text-2)' }}
-            >
-              Source
-            </label>
-            <div className="relative">
-              <Globe
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-                style={{ color: 'var(--text-3)' }}
-              />
-              <select
-                id="lead-source"
-                aria-invalid={!!errors.source} aria-describedby={errors.source ? 'createlead-source-error' : undefined} {...register('source')}
-                className="input pl-9"
-              >
-                <option value="website">Website</option>
-                <option value="referral">Referral</option>
-                <option value="social">Social</option>
-                <option value="email">Email</option>
-                <option value="phone">Phone</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            {errors.source && (
-              <p id="createlead-source-error" className="field-error" role="alert">{errors.source.message}</p>
-            )}
-          </div>
-        </div>
-
-        {members && <label className="block text-sm font-medium">Assigned to
-          <select className="input mt-1" {...register('assignedTo', { setValueAs: value => value || undefined })}>
-            <option value="">Myself (default)</option>
-            {members.map(member => <option key={member.id} value={member.id}>{member.name} ({member.email})</option>)}
-          </select>
-        </label>}
-
-        <div className="flex gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleClose}
-            className="btn btn-secondary flex-1"
-            disabled={isCreating}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="btn btn-primary flex-1"
-            disabled={isCreating}
-            aria-busy={isCreating}
-          >
-            {isCreating ? 'Creating…' : 'Create Lead'}
-          </button>
-        </div>
-      </form>
+      <div className="flex gap-3 px-6 pb-6 pt-2">
+        <button type="button" onClick={onClose} className="btn btn-secondary flex-1" disabled={isCreating}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          form={FORM_ID}
+          className="btn btn-primary flex-1"
+          disabled={isCreating}
+          aria-busy={isCreating}
+        >
+          {isCreating ? 'Creating…' : 'Create Lead'}
+        </button>
+      </div>
     </Dialog>
   );
 };

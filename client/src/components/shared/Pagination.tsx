@@ -14,24 +14,25 @@ export const Pagination: React.FC<PaginationProps> = ({ pagination, onPageChange
 
   return (
     <nav aria-label="Lead pages"
-      className="flex flex-col sm:flex-row items-center justify-between px-5 py-3 gap-2 text-sm tabular-nums"
-      style={{ borderTop: '1px solid var(--border)', background: 'var(--surface-2)' }}
+      className="flex flex-col sm:flex-row items-center justify-between px-4 sm:px-5 py-3 gap-2 text-sm tabular-nums border-t border-divider bg-white"
     >
-      <span style={{ color: 'var(--text-3)' }}>
+      <span className="text-secondary">
         Showing {start}–{end} of {total}
       </span>
       <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
           className="btn btn-secondary py-1.5 px-3 text-xs"
         >
           ← Prev
         </button>
-        <span className="text-xs font-medium px-2" style={{ color: 'var(--text-2)' }}>
+        <span className="text-xs font-medium px-2 text-secondary">
           {page} / {pages}
         </span>
         <button
+          type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page === pages}
           className="btn btn-secondary py-1.5 px-3 text-xs"

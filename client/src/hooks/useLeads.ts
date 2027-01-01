@@ -1,11 +1,12 @@
 import { useAuthStore } from '../store/authStore';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { dashboardKeys } from './useDashboard';
 import toast from 'react-hot-toast';
 import { leadService } from '../services/leadService';
 import { useDebounce } from './useDebounce';
 import { extractErrorMessage } from '../utils/errorUtils';
+import { CSV_EXPORT_LIMIT } from '../utils/constants';
 import type { LeadQuery, LeadUpdateRequest } from '../types';
 
 /** Centralized query key factory for leads */
@@ -110,27 +111,43 @@ export const useLeadMutations = () => {
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
+    createError: createMutation.error,
+    updateError: updateMutation.error,
+    deleteError: deleteMutation.error,
+    resetDeleteError: deleteMutation.reset,
   };
 };
 
 /** Hook for CSV export */
 export const useLeadExport = () => {
   const [isExporting, setIsExporting] = useState(false);
+  const exportingRef = useRef(false);
 
-  const exportCsv = useCallback(async (query: LeadQuery) => {
+  const exportCsv = useCallback(async (query: LeadQuery, totalMatching?: number) => {
+    if (exportingRef.current) return;
+    exportingRef.current = true;
     setIsExporting(true);
     try {
       const blob = await leadService.exportCsv(query);
       const url = window.URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = `leads-${new Date().toISOString().slice(0, 10)}.csv`;
-      anchor.click();
-      window.URL.revokeObjectURL(url);
-      toast.success('CSV exported successfully');
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `leads-${new Date().toISOString().slice(0, 10)}.csv`;
+        anchor.click();
+      } finally {
+        window.URL.revokeObjectURL(url);
+      }
+      const truncated = totalMatching !== undefined && totalMatching > CSV_EXPORT_LIMIT;
+      toast.success(
+        truncated
+          ? `Exported the first ${CSV_EXPORT_LIMIT.toLocaleString()} of ${totalMatching.toLocaleString()} matching leads`
+          : 'CSV exported successfully'
+      );
     } catch (error: unknown) {
       toast.error(extractErrorMessage(error, 'Failed to export CSV'));
     } finally {
+      exportingRef.current = false;
       setIsExporting(false);
     }
   }, []);

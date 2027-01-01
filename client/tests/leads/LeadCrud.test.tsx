@@ -49,9 +49,7 @@ describe('lead create, edit and delete flows', () => {
 
     await user.click(screen.getByRole('button', { name: /add lead/i }));
     expect(screen.getByText('Create New Lead')).toBeInTheDocument();
-    const form = screen
-      .getByRole('button', { name: /create lead/i })
-      .closest('form') as HTMLFormElement;
+    const form = screen.getByRole('dialog', { name: 'Create New Lead' });
 
     await user.click(within(form).getByRole('button', { name: /create lead/i }));
     expect(await within(form).findByText('Name must be at least 2 characters')).toBeInTheDocument();
@@ -165,24 +163,24 @@ describe('lead create, edit and delete flows', () => {
     expect(await screen.findByText('Deletable Synthetic Lead')).toBeInTheDocument();
 
     await user.click(screen.getByTitle('Delete'));
-    expect(screen.getByText('Delete Lead')).toBeInTheDocument();
+    expect(screen.getByText('Delete lead?')).toBeInTheDocument();
     expect(screen.getByText(/Are you sure you want to delete/)).toHaveTextContent(
       'Deletable Synthetic Lead'
     );
 
     await user.click(screen.getByRole('button', { name: /cancel/i }));
-    expect(screen.queryByText('Delete Lead')).not.toBeInTheDocument();
+    expect(screen.queryByText('Delete lead?')).not.toBeInTheDocument();
     expect(deleteRequests).toHaveLength(0);
 
     await user.click(screen.getByTitle('Delete'));
-    await user.click(screen.getByText('Delete', { selector: 'button' }));
+    await user.click(screen.getByRole('button', { name: 'Delete lead' }));
 
     await waitFor(() => {
       expect(deleteRequests).toHaveLength(1);
     });
     expect(deleteRequests[0]).toBe(apiUrl(`/leads/${lead._id}`));
     await waitFor(() => {
-      expect(screen.queryByText('Delete Lead')).not.toBeInTheDocument();
+      expect(screen.queryByText('Delete lead?')).not.toBeInTheDocument();
     });
   });
 });

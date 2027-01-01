@@ -2,12 +2,14 @@ import { Edit2, Trash2 } from 'lucide-react';
 import type { Lead } from '../../types';
 import { StatusBadge } from '../shared/StatusBadge';
 import { SourceBadge } from '../shared/SourceBadge';
+import { formatLeadDate } from './LeadForm';
 
 interface LeadRowProps {
   lead: Lead;
   assignee?: string;
   canEdit: boolean;
   canDelete: boolean;
+  selected?: boolean;
   onEdit: (lead: Lead) => void;
   onDelete: (lead: Lead) => void;
 }
@@ -17,62 +19,54 @@ export const LeadRow: React.FC<LeadRowProps> = ({
   assignee,
   canEdit,
   canDelete,
+  selected,
   onEdit,
   onDelete,
 }) => (
-  <tr>
-    {/* Name */}
-    <td>
-      <span className="font-medium" style={{ color: 'var(--text)' }}>
-        {lead.name}
-      </span>
+  <tr data-selected={selected ? 'true' : undefined} className={selected ? 'bg-subtle' : undefined}>
+    <td data-col="lead" className={`min-w-0 ${selected ? 'border-l-2 border-primary' : ''}`}>
+      <p className="font-medium text-ink break-words" title={lead.name}>{lead.name}</p>
+      <p className="text-[13px] text-secondary break-all" title={lead.email}>{lead.email}</p>
     </td>
 
-    {/* Email */}
-    <td className="hidden sm:table-cell" style={{ color: 'var(--text-2)' }}>
-      {lead.email}
-    </td>
-
-    {/* Status */}
-    <td>
+    <td data-col="status" className="whitespace-nowrap">
       <StatusBadge status={lead.status} />
     </td>
 
-    {/* Source */}
-    <td className="hidden md:table-cell">
+    <td data-col="source" className="hidden lg:table-cell whitespace-nowrap">
       <SourceBadge source={lead.source} />
     </td>
 
-    <td>{assignee}</td>
-
-    {/* Date */}
-    <td className="text-xs tabular-nums hidden lg:table-cell" style={{ color: 'var(--text-3)' }}>
-      {new Date(lead.createdAt).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })}
+    <td data-col="assigned" className="hidden lg:table-cell text-secondary truncate max-w-[160px]" title={assignee}>
+      {assignee}
     </td>
 
-    {/* Actions */}
-    <td>
+    <td data-col="created" className="hidden xl:table-cell text-[13px] text-secondary tabular-nums whitespace-nowrap">
+      {formatLeadDate(lead.createdAt)}
+    </td>
+
+    <td data-col="actions" className="text-right whitespace-nowrap">
       <div className="flex items-center justify-end gap-1">
         {canEdit && (
           <button
+            type="button"
+            title="Edit"
+            aria-label={`Edit ${lead.name}`}
             onClick={() => onEdit(lead)}
             className="btn btn-ghost btn-icon"
-            title="Edit"
           >
-            <Edit2 className="w-4 h-4" />
+            <Edit2 className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
         {canDelete && (
           <button
+            type="button"
+            title="Delete"
+            aria-label={`Delete ${lead.name}`}
             onClick={() => onDelete(lead)}
             className="btn btn-ghost btn-icon"
-            title="Delete"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { Plus, Download, Users } from 'lucide-react';
+import { Plus, Download } from 'lucide-react';
 import type { PaginationMeta } from '../../types';
 
 interface PageHeaderProps {
@@ -6,6 +6,7 @@ interface PageHeaderProps {
   canCreate: boolean;
   canExport: boolean;
   isExporting: boolean;
+  isAddingDisabled: boolean;
   onCreateClick: () => void;
   onExportClick: () => void;
 }
@@ -15,44 +16,39 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   canCreate,
   canExport,
   isExporting,
+  isAddingDisabled,
   onCreateClick,
   onExportClick,
 }) => (
-  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-    <div className="flex items-center gap-3">
-      <div
-        className="w-10 h-10 rounded-xl flex items-center justify-center"
-        style={{
-          background: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-          boxShadow: '0 4px 12px rgb(99 102 241 / 0.3)',
-        }}
-      >
-        <Users className="w-5 h-5 text-white" />
-      </div>
-      <div>
-        <h1 className="text-xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-          Leads
-        </h1>
-        <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-          {pagination ? `${pagination.total} total leads` : 'Manage and track your leads'}
-        </p>
-      </div>
+  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="min-w-0">
+      <h1 className="text-[30px] sm:text-[32px] leading-tight font-semibold text-ink tracking-tight">Leads</h1>
+      <p className="mt-1 min-h-[20px] text-sm text-secondary tabular-nums">
+        {pagination ? `${pagination.total.toLocaleString()} total leads` : ''}
+      </p>
     </div>
 
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
       {canExport && (
         <button
+          type="button"
           onClick={onExportClick}
-          disabled={isExporting} aria-busy={isExporting}
+          disabled={isExporting}
+          aria-busy={isExporting}
           className="btn btn-secondary"
         >
-          <Download className="w-4 h-4" />
+          <Download className="w-4 h-4" aria-hidden="true" />
           {isExporting ? 'Exporting…' : 'Export CSV'}
         </button>
       )}
       {canCreate && (
-        <button onClick={onCreateClick} className="btn btn-primary">
-          <Plus className="w-4 h-4" />
+        <button
+          type="button"
+          onClick={onCreateClick}
+          disabled={isAddingDisabled}
+          className="btn btn-primary"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
           Add Lead
         </button>
       )}

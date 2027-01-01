@@ -1,4 +1,5 @@
 import api from './api';
+import { decodeBlobError } from '../utils/errorUtils';
 import type {
   ApiResponse,
   Lead,
@@ -48,9 +49,13 @@ export const leadService = {
     if (query?.search) params.append('search', query.search);
     if (query?.sort) params.append('sort', query.sort);
 
-    const response = await api.get(`/leads/export/csv?${params.toString()}`, {
-      responseType: 'blob',
-    });
-    return response.data;
+    try {
+      const response = await api.get(`/leads/export/csv?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      return response.data;
+    } catch (error: unknown) {
+      throw new Error(await decodeBlobError(error, 'Failed to export CSV'));
+    }
   },
 };
