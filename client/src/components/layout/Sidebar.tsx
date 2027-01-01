@@ -1,149 +1,128 @@
-import { useNavigate } from 'react-router-dom';
-import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, LogOut, X, Zap } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, Users, UserCog, LogOut, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { queryClient } from '../../queryClient';
 
-const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Leads', href: '/dashboard', icon: Users },
-];
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
 
-export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
-  isOpen,
-  onClose,
-}) => {
+const navItemBase = 'flex items-center gap-3 px-3 py-2 text-sm font-medium border-l-2 transition-colors duration-150';
+
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const { user, workspace, logout } = useAuthStore();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Tab') return;
+      const focusable = panelRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
+      if (!focusable || focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [isOpen, onClose]);
 
   const handleLogout = () => {
+    queryClient.clear();
     logout();
+    onClose();
     navigate('/login', { replace: true });
   };
 
+  const isActive = (href: string) => location.pathname === href;
+  const itemClass = (active: boolean) =>
+    `${navItemBase} ${active ? 'border-primary text-primary bg-subtle' : 'border-transparent text-secondary hover:bg-subtle hover:text-ink'}`;
+
+  const nav = (
+    <div className="flex flex-col h-full">
+      <div className="h-14 px-5 flex items-center justify-between border-b border-divider shrink-0">
+        <Link to="/dashboard" onClick={onClose} className="flex items-center gap-2.5 min-w-0" aria-label="Smart Leads home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+            <rect x="2" y="2" width="9" height="9" rx="1" fill="#4F46E5" />
+            <rect x="13" y="2" width="9" height="9" rx="1" fill="#4F46E5" opacity="0.35" />
+            <rect x="2" y="13" width="9" height="9" rx="1" fill="#4F46E5" opacity="0.35" />
+            <rect x="13" y="13" width="9" height="9" rx="1" fill="#4F46E5" opacity="0.15" />
+          </svg>
+          <span className="text-[16px] font-semibold tracking-tight text-ink">Smart Leads</span>
+        </Link>
+        <button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}
+          className="btn btn-ghost btn-icon lg:hidden -mr-2">
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="px-5 py-4 border-b border-divider shrink-0">
+        <p className="text-xs text-muted">Workspace</p>
+        <p className="mt-1 text-sm font-medium text-ink truncate" title={workspace?.name ?? undefined}>
+          {workspace?.name ?? 'Workspace'}
+        </p>
+      </div>
+
+      <nav aria-label="Primary" className="flex-1 py-4 overflow-y-auto">
+        <div className="space-y-0.5">
+          <Link to="/dashboard" onClick={onClose} aria-current={isActive('/dashboard') ? 'page' : undefined} className={itemClass(isActive('/dashboard'))}>
+            <LayoutDashboard className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+            <span>Overview</span>
+          </Link>
+          <Link to="/leads" onClick={onClose} aria-current={isActive('/leads') ? 'page' : undefined} className={itemClass(isActive('/leads'))}>
+            <Users className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+            <span>Leads</span>
+          </Link>
+          {user?.role === 'admin' && (
+            <Link to="/team" onClick={onClose} aria-current={isActive('/team') ? 'page' : undefined} className={itemClass(isActive('/team'))}>
+              <UserCog className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+              <span>Team</span>
+            </Link>
+          )}
+        </div>
+      </nav>
+
+      <div className="border-t border-divider p-4 shrink-0">
+        <div className="flex items-center gap-3 px-1 mb-3 min-w-0">
+          <div className="w-8 h-8 rounded-[4px] bg-subtle border border-divider flex items-center justify-center text-xs font-semibold text-secondary shrink-0" aria-hidden="true">
+            {(user?.name?.trim().charAt(0) || 'U').toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-ink truncate" title={user?.name}>{user?.name ?? 'User'}</p>
+            <p className="text-xs text-muted capitalize">{user?.role ?? 'member'}</p>
+          </div>
+        </div>
+        <button type="button" onClick={handleLogout} className="flex w-full items-center gap-3 px-3 py-2 text-sm font-medium text-secondary hover:bg-subtle hover:text-ink rounded-[2px] transition-colors duration-150">
+          <LogOut className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      {/* Mobile backdrop */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      <aside className="hidden lg:flex lg:w-[232px] lg:flex-col lg:shrink-0 bg-white border-r border-divider">
+        {nav}
+      </aside>
 
-      {/* Sidebar */}
-      <div
-        className={`
-          fixed inset-y-0 left-0 z-50 w-64 flex flex-col
-          transform transition-transform duration-300 ease-in-out
-          ${isOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}
-          lg:translate-x-0 lg:static lg:inset-0
-        `}
-        style={{ background: 'var(--sidebar-bg)' }}
-      >
-        {/* Logo */}
-        <div className="flex items-center justify-between h-16 px-5 border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center shadow-lg">
-              <Zap className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-white font-bold text-lg tracking-tight">
-              Smart Leads
-            </span>
-          </div>
-          <button aria-label="Close sidebar"
-            onClick={onClose}
-            className="lg:hidden text-white/40 hover:text-white transition-colors p-1 rounded-md hover:bg-white/10"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {/* Section label */}
-          <p
-            className="px-3 mb-2 text-xs font-semibold uppercase tracking-widest"
-            style={{ color: 'var(--sidebar-text)', opacity: 0.4 }}
-          >
-            Menu
-          </p>
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.href;
-            return (
-              <Link
-                key={item.name}
-                to={item.href}
-                onClick={onClose}
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150
-                  ${
-                    isActive
-                      ? 'bg-indigo-500/20 text-indigo-400 shadow-sm'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                  }
-                `}
-              >
-                <Icon
-                  className={`shrink-0 ${isActive ? 'text-indigo-400' : ''}`}
-                  style={{ width: '1.125rem', height: '1.125rem' }}
-                />
-                {item.name}
-                {isActive && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-indigo-400" />
-                )}
-              </Link>
-            );
-          })}
-
-          {/* Admin section */}
-          {user?.role === 'admin' && (
-            <div className="mt-6">
-              <p
-                className="px-3 mb-2 text-xs font-semibold uppercase tracking-widest"
-                style={{ color: 'var(--sidebar-text)', opacity: 0.4 }}
-              >
-                Admin
-              </p>
-              <Link
-                to="/team"
-                aria-current={location.pathname === '/team' ? 'page' : undefined}
-                onClick={onClose}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-slate-200 transition-all"
-              >
-                <Users
-                  style={{ width: '1.125rem', height: '1.125rem' }}
-                  className="shrink-0"
-                />
-                Team
-              </Link>
-            </div>
-          )}
-        </nav>
-
-        {/* User + Logout */}
-        <div className="shrink-0 px-3 py-4 border-t border-white/10">
-          <div className="flex items-center gap-3 px-3 py-2 mb-2">
-            <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white text-sm font-bold shrink-0">
-              {user?.name?.charAt(0).toUpperCase() ?? 'U'}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-white truncate">{user?.name}</p>
-              <p className="text-xs text-slate-400 capitalize">{user?.role}</p>
-            </div>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-all"
-          >
-            <LogOut
-              style={{ width: '1.125rem', height: '1.125rem' }}
-              className="shrink-0"
-            />
-            Sign Out
-          </button>
-        </div>
+      <div id="mobile-nav" className={`lg:hidden fixed inset-0 z-50 ${isOpen ? '' : 'pointer-events-none'}`} aria-hidden={!isOpen}>
+        <div className={`absolute inset-0 bg-ink/20 transition-opacity duration-150 ${isOpen ? 'opacity-100' : 'opacity-0'}`} onClick={onClose} />
+        <aside ref={panelRef} aria-label="Navigation menu" className={`absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-white border-r border-divider shadow-[0_4px_16px_rgba(17,24,39,0.08)] transition-transform duration-150 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+          {nav}
+        </aside>
       </div>
     </>
   );

@@ -120,7 +120,7 @@ describe('workspace team', () => {
     expect(screen.queryByText('Bearer alpha')).toBeNull();
     expect(await screen.findByText('Bearer beta')).toBeVisible();
     expect(JSON.stringify(queryClient.getQueriesData({}))).not.toContain('Bearer alpha');
-    await userEvent.setup().click(screen.getByText('Sign Out'));
+    await userEvent.setup().click(screen.getAllByRole('button', { name: /sign out/i })[0]);
     expect(await screen.findByText('Login screen')).toBeVisible();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   });

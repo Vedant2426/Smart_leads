@@ -80,7 +80,7 @@ describe('authentication state and route protection', () => {
       { route: '/dashboard' }
     );
 
-    await user.click(screen.getByRole('button', { name: /sign out/i }));
+    await user.click(screen.getAllByRole('button', { name: /sign out/i })[0]);
 
     expect(await screen.findByText('Login screen')).toBeInTheDocument();
     expect(useAuthStore.getState()).toMatchObject({

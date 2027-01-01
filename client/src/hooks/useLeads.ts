@@ -1,6 +1,7 @@
 import { useAuthStore } from '../store/authStore';
 import { useCallback, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { dashboardKeys } from './useDashboard';
 import toast from 'react-hot-toast';
 import { leadService } from '../services/leadService';
 import { useDebounce } from './useDebounce';
@@ -63,8 +64,10 @@ export const useLeads = (initialQuery?: Partial<LeadQuery>) => {
 export const useLeadMutations = () => {
   const queryClient = useQueryClient();
 
-  const invalidateLeads = () =>
+  const invalidateLeads = () => {
     queryClient.invalidateQueries({ queryKey: leadKeys.all });
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+  };
 
   const createMutation = useMutation({
     mutationFn: leadService.create,

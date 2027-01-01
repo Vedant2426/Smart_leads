@@ -1,23 +1,40 @@
 import { useState } from 'react';
+import { Menu } from 'lucide-react';
 import { Sidebar } from '../components/layout/Sidebar';
-import { Navbar } from '../components/layout/Navbar';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
+  header?: React.ReactNode;
 }
 
-export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
+export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children, header }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: 'var(--surface-2)' }}>
-      {/* Sidebar */}
+    <div className="min-h-screen bg-white lg:flex">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-white focus:px-3 focus:py-2 focus:border focus:border-primary focus:text-primary text-sm">
+        Skip to content
+      </a>
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      {/* Main area */}
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <Navbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+      <div className="flex-1 min-w-0">
+        <div className="lg:hidden h-14 px-4 flex items-center justify-between border-b border-divider bg-white">
+          <div className="flex items-center gap-3">
+            <button type="button" aria-label="Open navigation" aria-expanded={sidebarOpen} aria-controls="mobile-nav"
+              onClick={() => setSidebarOpen(true)} className="btn btn-ghost btn-icon -ml-2">
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
+            <span className="text-sm font-semibold text-ink">Smart Leads</span>
+          </div>
+        </div>
+
+        {header && (
+          <header className="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 border-b border-divider bg-white">
+            {header}
+          </header>
+        )}
+
+        <main id="main-content" className="px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
           {children}
         </main>
       </div>

@@ -31,7 +31,6 @@ export const LoginPage: React.FC = () => {
     mutationFn: authService.login,
     onSuccess: (data) => {
       setAuth(data.user, data.token, data.workspace);
-      toast.success('Welcome back!');
       navigate('/dashboard');
     },
     onError: (error: unknown) => {
