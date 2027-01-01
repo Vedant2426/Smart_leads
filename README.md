@@ -137,64 +137,68 @@ Smart_leads/
 
 ---
 
-# Environment Variables
+# Setup and release
 
-## Server (.env)
+Use Node.js **22.22.1** (`.nvmrc`; both projects require ≥22.12.0). `server/`
+and `client/` are independent npm projects. Run `npm ci` in each directory.
 
-```env
-PORT=5000
-MONGODB_URI=your_mongodb_uri
-JWT_SECRET=your_jwt_secret
-JWT_EXPIRES_IN=7d
-CORS_ORIGIN=http://localhost:5173
-```
+## Local development
 
-## Client (.env)
+1. Copy `server/.env.example` to `server/.env` and `client/.env.example` to
+   `client/.env` only if those files do not exist. Generate a private random
+   `JWT_SECRET` (at least 32 characters) with a password manager. Never commit it.
+2. In `server/`, run `npm run db:start` for isolated local MongoDB. Keep it
+   running and start `npm run dev` in another terminal in `server/`.
+3. In `client/`, run `npm run dev`. Open `http://localhost:5173`. Vite proxies
+   `/api` to the API on port 5000. Keep `CORS_ORIGIN` and required `FRONTEND_URL`
+   aligned with the browser URL. Use only local development databases.
 
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-```
+## Automated testing
 
----
+In each project run `npm ci`, `npm run build`, `npm run lint` and `npm test`.
+No private env files are needed. Vitest pins the browser API to same-origin
+`/api` with strict MSW handlers. Server tests use isolated MongoDB; the first
+run may need to download its binary.
 
-# Installation & Setup
+## Production (separate frontend and API)
 
-## Clone Repository
+* **API / Render:** select root `server`, Node 22.22.1, build
+  `npm ci --include=dev && npm run build` (TypeScript needs build dependencies),
+  start `npm start` (`node dist/server.js`). Set `NODE_ENV=production` at runtime.
+  Leave `PORT` to the provider. Use `/api/health/ready` for database readiness
+  and `/api/health` for liveness. Confirm one trusted ingress hop that sets the
+  client IP; the API trusts one proxy in production.
+* **Required server settings:** supply a private `MONGODB_URI` including the
+  intended database, a distinct high-entropy `JWT_SECRET` (≥32 characters)
+  and `FRONTEND_URL` for invitation links. Set `CORS_ORIGIN` to the exact
+  frontend origin, e.g. both URLs `https://app.example.invalid` (replace with
+  the actual host; no path or trailing slash). `JWT_EXPIRES_IN` defaults to
+  `7d`. Check Atlas network access, database permissions, workspace migration
+  status and unique indexes before accepting traffic; readiness checks the
+  connection, not index creation. See `server/docs/workspace-migration.md`.
+* **Frontend / Netlify:** `netlify.toml` sets base `client`, build
+  `npm run build`, publish `dist` relative to base and SPA rewrites for the
+  current routes. Install build dependencies. Set **`VITE_API_BASE_URL` at
+  build time** to the public API including `/api`, e.g.
+  `https://api.example.invalid/api`. Rebuild after changes. No Netlify API
+  proxy is configured; `/api` alone requires a same-origin proxy. Never put
+  secrets in `VITE_*`. Keep route rewrites in sync with `client/src/App.tsx`.
+* Demos are disabled by default. Set server `DEMO_ENABLED=true` only after
+  reviewing limits in `server/.env.example` and `server/docs/demo-workspaces.md`.
+  Omit client `VITE_DEMO_DURATION_MINUTES` or match `DEMO_DURATION_MINUTES`.
+* Before pushing, confirm linked branches and auto-deploy settings. On an
+  approved preview, verify deep links and refresh, invitation acceptance,
+  allowed origin, and browser visibility of `Date` and `Retry-After`.
 
-```bash
-git clone https://github.com/Vedant2426/Smart_leads.git
-cd Smart_leads
-```
+## Optional Docker Compose
 
----
-
-# Backend Setup
-
-```bash
-cd server
-npm install
-npm run dev
-```
-
----
-
-# Frontend Setup
-
-```bash
-cd client
-npm install
-npm run dev
-```
-
----
-
-# Docker Setup
-
-Run the complete application using Docker:
-
-```bash
-docker compose up --build
-```
+Use the root `.env.example` for Compose only. Create a private root `.env`
+with a generated `JWT_SECRET` and `FRONTEND_URL` (`http://localhost` for local
+port 80). `CORS_ORIGIN` defaults to that origin. Run `docker compose up --build`
+from the repository root. Only Nginx publishes a port. It serves the SPA and
+proxies `/api` to the internal server; MongoDB uses a private network volume.
+For a public installation use HTTPS, secure the database and verify proxy
+trust and forwarding again if another load balancer is added.
 
 ---
 
@@ -231,7 +235,7 @@ See `server/docs/workspace-migration.md` for legacy record migration guidance.
 ## Leads Filtering Example
 
 ```txt
-/api/leads?status=qualified&source=instagram&search=rahul&sort=latest&page=1
+/api/leads?status=qualified&source=website&search=rahul&sort=latest&page=1
 ```
 
 Supported Parameters:

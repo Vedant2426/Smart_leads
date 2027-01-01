@@ -56,12 +56,12 @@ export function SummaryMetrics({ metrics, range, loading }: Props) {
             >
               <p className="text-[13px] sm:text-sm font-medium text-secondary">{metric.label}</p>
               <p className="mt-1.5 sm:mt-2 text-[28px] sm:text-[38px] leading-none font-semibold text-ink tabular-nums tracking-tight">
-                {loading ? <span className="inline-block h-7 sm:h-9 w-16 bg-subtle animate-pulse rounded-[2px]" aria-label="Loading value" /> : metric.value.toLocaleString()}
+                {loading ? <span className="block h-[1em] w-16 bg-subtle animate-pulse rounded-[2px]" role="status" aria-label="Loading value" /> : metric.value.toLocaleString()}
               </p>
               {loading ? (
-                <p className="mt-2 text-xs text-muted"><span className="inline-block h-3.5 w-24 bg-subtle animate-pulse rounded-[2px]" /></p>
+                <p className="mt-2 h-4 w-24 bg-subtle animate-pulse rounded-[2px]" />
               ) : change ? (
-                <p className={`mt-2 text-xs ${change.tone}`} aria-label={`${metric.label} comparison`}>
+                <p className={`mt-2 text-xs ${change.tone}`}>
                   {change.text}
                 </p>
               ) : (

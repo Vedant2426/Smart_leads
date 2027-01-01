@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DashboardTrendPoint, DashboardBucket } from '../../types/dashboard.types';
 
 interface Props {
@@ -7,12 +7,9 @@ interface Props {
   loading?: boolean;
 }
 
-function formatTick(point: DashboardTrendPoint, bucket: DashboardBucket, index: number, total: number): string {
+function formatTick(point: DashboardTrendPoint, bucket: DashboardBucket, total: number): string {
   const d = new Date(`${point.date}T00:00:00Z`);
-  if (bucket === 'day') {
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  }
-  if (bucket === 'week') {
+  if (bucket === 'day' || bucket === 'week') {
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
   if (bucket === 'month') {
@@ -26,10 +23,41 @@ function formatTick(point: DashboardTrendPoint, bucket: DashboardBucket, index: 
   return String(d.getUTCFullYear());
 }
 
+const plotSize = 'w-full aspect-[720/220] min-h-[170px]';
+
 export function LeadsOverTimeChart({ points, bucket, loading }: Props) {
-  const titleId = useId();
-  const descId = useId();
+  if (loading) {
+    return <div className={`${plotSize} bg-subtle animate-pulse rounded-[2px]`} role="status" aria-label="Loading chart" />;
+  }
+  if (!points.length) {
+    return (
+      <div className="min-h-[180px] sm:min-h-[200px] flex flex-col items-center justify-center text-center border border-divider rounded-[2px] px-4 py-6">
+        <p className="text-sm font-medium text-ink">No leads in this period</p>
+        <p className="mt-1 text-xs text-secondary max-w-xs">Try a different date range to see trend activity.</p>
+      </div>
+    );
+  }
+  return <TrendPlot key={`${bucket}-${points[0].date}-${points.length}`} points={points} bucket={bucket} />;
+}
+
+function TrendPlot({ points, bucket }: Props) {
+  const plot = useRef<HTMLDivElement>(null);
+  const [{ width, height }, setSize] = useState({ width: 720, height: 220 });
   const [hovered, setHovered] = useState<number | null>(null);
+
+  // Match the SVG coordinate system to CSS pixels, even when the sidebar changes width.
+  useLayoutEffect(() => {
+    const element = plot.current!;
+    if (typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const { clientWidth: width, clientHeight: height } = element;
+      if (width && height) setSize({ width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const { max, ticks } = useMemo(() => {
     const maxVal = Math.max(0, ...points.map((p) => p.count));
@@ -38,42 +66,30 @@ export function LeadsOverTimeChart({ points, bucket, loading }: Props) {
     return { max: niceMax, ticks: t };
   }, [points]);
 
-  const width = 720;
-  const height = 220;
-  const margin = { top: 10, right: 12, bottom: 30, left: 34 };
+  const margin = { top: 10, right: 12, bottom: 30, left: Math.max(34, String(max).length * 8 + 10) };
   const innerW = width - margin.left - margin.right;
   const innerH = height - margin.top - margin.bottom;
-  const barGap = points.length > 60 ? 1 : points.length > 20 ? 3 : 6;
-  const barW = points.length > 0 ? Math.max(2, (innerW - barGap * (points.length - 1)) / points.length) : innerW;
-  const tickEvery = points.length <= 12 ? 1 : points.length <= 31 ? Math.ceil(points.length / 7) : Math.ceil(points.length / 6);
-
-  if (loading) {
-    return <div className="h-[200px] sm:h-[220px] bg-subtle animate-pulse rounded-[2px]" aria-label="Loading chart" />;
-  }
-  if (points.length === 0) {
-    return (
-      <div className="min-h-[180px] sm:min-h-[200px] flex flex-col items-center justify-center text-center border border-divider rounded-[2px] px-4 py-6">
-        <p className="text-sm font-medium text-ink">No leads in this period</p>
-        <p className="mt-1 text-xs text-secondary max-w-xs">Try a different date range to see trend activity.</p>
-      </div>
-    );
-  }
+  const barGap = Math.min(innerW / points.length / 3, points.length > 60 ? 1 : points.length > 20 ? 3 : 6);
+  const barW = (innerW - barGap * (points.length - 1)) / points.length;
+  // Distribute date labels between endpoints without dropping data buckets.
+  const tickCount = Math.min(points.length, 7, Math.max(2, Math.floor(innerW / 66)));
+  const labels = new Set(Array.from({ length: tickCount }, (_, i) =>
+    Math.round(i * (points.length - 1) / Math.max(1, tickCount - 1))));
 
   const total = points.reduce((s, p) => s + p.count, 0);
 
   return (
     <div>
-      <div className="sr-only" role="img" aria-labelledby={titleId} aria-describedby={descId}>
-        <p id={titleId}>Leads over time</p>
-        <p id={descId}>Bar chart showing {points.length} {bucket} buckets. Total {total} leads.</p>
+      <div className="sr-only">
+        <p>Bar chart showing {points.length} {bucket} buckets. Total {total} leads.</p>
         <table>
           <caption>Leads over time data</caption>
           <thead><tr><th>Period</th><th>Count</th></tr></thead>
           <tbody>{points.map((p) => <tr key={p.date}><td>{p.label}</td><td>{p.count}</td></tr>)}</tbody>
         </table>
       </div>
-      <div className="relative">
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" aria-hidden="true">
+      <div ref={plot} className={`relative ${plotSize} focus-within:outline-2 focus-within:outline-primary`}>
+        <svg viewBox={`0 0 ${width} ${height}`} className="absolute inset-0 size-full" aria-hidden="true">
           {/* gridlines */}
           {ticks.map((t) => {
             const y = margin.top + innerH - (t / max) * innerH;
@@ -94,9 +110,9 @@ export function LeadsOverTimeChart({ points, bucket, loading }: Props) {
               <g key={p.date} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}>
                 <rect x={x} y={margin.top} width={barW} height={innerH} fill="transparent" />
                 <rect x={x} y={y} width={barW} height={Math.max(0, h)} fill={isHovered ? '#4338CA' : '#4F46E5'} rx="1" />
-                {(i % tickEvery === 0 || i === points.length - 1) && (
-                  <text x={x + barW / 2} y={height - 8} textAnchor="middle" fontSize="11" fill="#4B5563">
-                    {formatTick(p, bucket, i, points.length)}
+                {labels.has(i) && (
+                  <text x={Math.min(width - 30, x + barW / 2)} y={height - 8} textAnchor="middle" fontSize="11" fill="#4B5563">
+                    {formatTick(p, bucket, points.length)}
                   </text>
                 )}
               </g>
@@ -105,20 +121,19 @@ export function LeadsOverTimeChart({ points, bucket, loading }: Props) {
           {/* axis line */}
           <line x1={margin.left} x2={width - margin.right} y1={margin.top + innerH} y2={margin.top + innerH} stroke="#D1D5DB" strokeWidth="1" />
         </svg>
+        {points.length > 1 && (
+          <input className="sr-only" type="range" min={0} max={points.length - 1}
+            aria-label="Trend details" value={hovered ?? 0}
+            aria-valuetext={`${points[hovered ?? 0].label}: ${points[hovered ?? 0].count}`}
+            onFocus={() => setHovered(0)} onBlur={() => setHovered(null)}
+            onChange={event => setHovered(event.currentTarget.valueAsNumber)} />
+        )}
         {hovered !== null && points[hovered] && (
           <div className="pointer-events-none absolute top-2 right-2 bg-white border border-divider px-3 py-2 text-xs text-ink shadow-[0_4px_16px_rgba(17,24,39,0.08)] rounded-[4px]" role="status" aria-live="polite">
             <p className="font-medium text-secondary">{points[hovered].label}</p>
             <p className="mt-0.5 tabular-nums"><span className="font-semibold text-ink">{points[hovered].count}</span> lead{points[hovered].count === 1 ? '' : 's'}</p>
           </div>
         )}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2" aria-label="Trend details">
-        {points.length <= 12 && points.map((p, i) => (
-          <button key={p.date} type="button" className="sr-only focus:not-sr-only focus:text-xs focus:px-2 focus:py-1 focus:border focus:border-divider"
-            onFocus={() => setHovered(i)} onBlur={() => setHovered(null)} onMouseEnter={() => setHovered(i)}>
-            {p.label}: {p.count}
-          </button>
-        ))}
       </div>
     </div>
   );

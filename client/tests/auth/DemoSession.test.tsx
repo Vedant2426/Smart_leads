@@ -82,7 +82,9 @@ it.each([
   renderWithProviders(<DemoActions />);
   fireEvent.click(screen.getByText('Try admin demo'));
   expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+  expect(screen.getByText('Try admin demo')).toBeDisabled();
   expect(screen.getByText('Try sales demo')).toBeDisabled();
+  fireEvent.click(screen.getByText('Try sales demo'));
   expect(calls).toBe(1);
   expect(demoError({ isAxiosError: true, response: { headers: { 'retry-after': '60' } } }).retryMs).toBe(60000);
 });

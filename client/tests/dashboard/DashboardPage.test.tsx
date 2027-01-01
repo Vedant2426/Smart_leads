@@ -1,8 +1,8 @@
 import { http, HttpResponse } from 'msw';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../src/store/authStore';
 import { makeUser } from '../fixtures/auth';
 import { makeDashboardForRange, makeDashboardOverview } from '../fixtures/dashboard';
@@ -53,7 +53,32 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Jane Smith')).toBeInTheDocument();
     expect(screen.getByText('Bob Lee')).toBeInTheDocument();
     expect(screen.getByText('Unassigned')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Recent leads' })).toBeVisible();
     expect(requests).toEqual(['30d']);
+  });
+
+  it('keeps all lead fields on phones and exposes the full trend beyond visible tick labels', async () => {
+    const media = window.matchMedia('');
+    vi.spyOn(window, 'matchMedia').mockImplementation(query => ({ ...media, matches: query.includes('width <') }));
+    authenticate();
+    const points = Array.from({ length: 30 }, (_, i) => ({
+      date: `2026-04-${String(i + 1).padStart(2, '0')}`, label: `Apr ${i + 1}`, count: i,
+    }));
+    server.use(http.get(apiUrl('/dashboard/overview'), () => HttpResponse.json({
+      data: makeDashboardOverview({ trend: { bucket: 'day', points } }),
+    })));
+    renderDashboard();
+    const list = await screen.findByRole('list', { name: 'Recent leads' });
+    const first = within(list).getAllByRole('listitem')[0];
+    for (const detail of ['Jane Smith', 'New', 'Website', 'Alex Admin', '15 Apr 2026']) {
+      expect(first).toHaveTextContent(detail);
+    }
+    expect(screen.queryByRole('table', { name: 'Recent leads' })).toBeNull();
+    const trend = screen.getByRole('table', { name: 'Leads over time data' });
+    expect(within(trend).getAllByRole('row')).toHaveLength(31);
+    const slider = screen.getByRole('slider', { name: 'Trend details' });
+    fireEvent.change(slider, { target: { value: '29' } });
+    expect(slider).toHaveAttribute('aria-valuetext', 'Apr 30: 29');
   });
 
   it('changes date range and refetches', async () => {
@@ -252,15 +277,24 @@ describe('DashboardPage', () => {
     renderDashboard();
     expect((await screen.findAllByText('Overview')).length).toBeGreaterThan(0);
     const open = screen.getByRole('button', { name: /open navigation/i });
+    expect(document.getElementById('mobile-nav')).toBeNull();
+    expect(screen.queryByLabelText('Close navigation')).toBeNull();
     await user.click(open);
+    expect(screen.getByRole('dialog', { name: 'Main navigation' })).toHaveAttribute('open');
     expect(screen.getAllByRole('button', { name: /close navigation/i }).length).toBeGreaterThan(0);
     // focus starts on close button and Tab stays within the drawer
     const panel = screen.getByRole('complementary', { name: 'Navigation menu' });
     expect(within(panel).getByRole('button', { name: /close navigation/i })).toHaveFocus();
     await user.tab();
     expect(panel.contains(document.activeElement)).toBe(true);
+    within(panel).getByRole('link', { name: 'Smart Leads home' }).focus();
+    await user.tab({ shift: true });
+    expect(within(panel).getByRole('button', { name: 'Sign out' })).toHaveFocus();
+    await user.tab();
+    expect(within(panel).getByRole('link', { name: 'Smart Leads home' })).toHaveFocus();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.getByRole('button', { name: /open navigation/i })).toHaveAttribute('aria-expanded', 'false'));
     expect(open).toHaveFocus();
+    expect(panel).not.toBeInTheDocument();
   });
 });

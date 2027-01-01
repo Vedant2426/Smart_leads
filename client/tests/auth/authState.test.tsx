@@ -12,6 +12,12 @@ import { apiUrl, renderWithProviders } from '../helpers/render';
 import { server } from '../setup/server';
 
 describe('authentication state and route protection', () => {
+  it('keeps authenticated requests on the same-origin MSW API in test builds', () => {
+    expect(api.defaults.baseURL).toBe('/api');
+    expect(new URL(api.getUri({ url: '/auth/profile' }), document.baseURI).href)
+      .toBe(apiUrl('/auth/profile'));
+  });
+
   it('persists authentication state and hydrates it from storage', async () => {
     const user = makeUser({ name: 'Synthetic Hydrated User', role: 'admin' });
     const workspace = makeWorkspace();

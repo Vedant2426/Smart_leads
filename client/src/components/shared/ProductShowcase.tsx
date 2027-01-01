@@ -68,15 +68,17 @@ export function ProductShowcase() {
           // instantly offscreen while the entering and leaving slides move.
           const offset = wrap(index - active + 1) - 1;
           return (
-            <picture key={file} aria-hidden={!!offset} role="group" aria-roledescription="slide"
+            <div key={file} aria-hidden={!!offset} role="group" aria-roledescription="slide"
               aria-label={`${index + 1} of ${slides.length}: ${title}`}
               className={`absolute inset-0 ${!offset || index === previous ? 'motion-safe:transition-transform motion-safe:duration-[450ms] ease-in-out' : ''}`}
               style={{ transform: `translateX(${offset * 100}%)` }}>
-              <source media="(max-width: 800px)" srcSet={`/showcase/${file}-small.webp`} />
-              <img src={`/showcase/${file}.webp`} width="2040" height="1275" alt={alt}
-                fetchPriority={index === 0 ? 'high' : 'low'} decoding="async" draggable={false}
-                className="size-full bg-white" />
-            </picture>
+              <picture>
+                <source media="(max-width: 800px)" srcSet={`/showcase/${file}-small.webp`} />
+                <img src={`/showcase/${file}.webp`} width="2040" height="1275" alt={alt}
+                  fetchPriority={index === 0 ? 'high' : 'low'} decoding="async" draggable={false}
+                  className="size-full bg-white" />
+              </picture>
+            </div>
           );
         })}
       </div>

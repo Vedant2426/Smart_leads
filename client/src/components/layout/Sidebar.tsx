@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, UserCog, LogOut, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
@@ -16,25 +16,34 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { user, workspace, logout } = useAuthStore();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
+  useLayoutEffect(() => {
+    const drawer = drawerRef.current;
+    if (!drawer) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const closeOnDesktop = () => { if (desktop.matches) onClose(); };
+    desktop.addEventListener('change', closeOnDesktop);
+    drawer.showModal();
     closeRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
       if (e.key !== 'Tab') return;
-      const focusable = panelRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
-      if (!focusable || focusable.length === 0) return;
+      const focusable = drawer.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
-    document.addEventListener('keydown', onKeyDown);
+    drawer.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
+      desktop.removeEventListener('change', closeOnDesktop);
+      drawer.removeEventListener('keydown', onKeyDown);
+      drawer.close();
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [isOpen, onClose]);
@@ -50,7 +59,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const itemClass = (active: boolean) =>
     `${navItemBase} ${active ? 'border-primary text-primary bg-subtle' : 'border-transparent text-secondary hover:bg-subtle hover:text-ink'}`;
 
-  const nav = (
+  const nav = (mobile: boolean) => (
     <div className="flex flex-col h-full">
       <div className="h-14 px-5 flex items-center justify-between border-b border-divider shrink-0">
         <Link to="/dashboard" onClick={onClose} className="flex items-center gap-2.5 min-w-0" aria-label="Smart Leads home">
@@ -62,10 +71,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           </svg>
           <span className="text-[16px] font-semibold tracking-tight text-ink">Smart Leads</span>
         </Link>
-        <button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}
+        {mobile && <button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}
           className="btn btn-ghost btn-icon lg:hidden -mr-2">
           <X className="w-4 h-4" aria-hidden="true" />
-        </button>
+        </button>}
       </div>
 
       <div className="px-5 py-4 border-b border-divider shrink-0">
@@ -115,15 +124,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   return (
     <>
       <aside className="hidden lg:flex lg:w-[232px] lg:flex-col lg:shrink-0 bg-white border-r border-divider">
-        {nav}
+        {nav(false)}
       </aside>
 
-      <div id="mobile-nav" className={`lg:hidden fixed inset-0 z-50 ${isOpen ? '' : 'pointer-events-none'}`} aria-hidden={!isOpen}>
-        <div className={`absolute inset-0 bg-ink/20 transition-opacity duration-150 ${isOpen ? 'opacity-100' : 'opacity-0'}`} onClick={onClose} />
-        <aside ref={panelRef} aria-label="Navigation menu" className={`absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-white border-r border-divider shadow-[0_4px_16px_rgba(17,24,39,0.08)] transition-transform duration-150 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          {nav}
-        </aside>
-      </div>
+      {isOpen && (
+        <dialog id="mobile-nav" ref={drawerRef} aria-label="Main navigation"
+          className="fixed inset-0 m-0 h-dvh max-h-none w-[280px] max-w-[85vw] bg-white border-r border-divider shadow-overlay backdrop:bg-ink/20"
+          onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+          <aside aria-label="Navigation menu" className="h-full">
+            {nav(true)}
+          </aside>
+        </dialog>
+      )}
     </>
   );
 };

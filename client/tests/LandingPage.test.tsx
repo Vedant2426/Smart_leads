@@ -71,6 +71,8 @@ it('rotates three screenshots on five-second intervals and releases the timer', 
   const { unmount } = renderWithProviders(<ProductShowcase />);
   expect(screen.getAllByRole('img', { hidden: true })).toHaveLength(3);
   expect(screen.getAllByRole('img')).toHaveLength(1);
+  expect(screen.getByRole('group', { name: '1 of 3: Dashboard analytics' }))
+    .toContainElement(screen.getByRole('img'));
   advance(4999);
   current(dashboard);
   advance(1);
